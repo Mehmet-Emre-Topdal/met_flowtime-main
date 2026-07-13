@@ -77,7 +77,7 @@ const EditTaskDialog = ({ visible, onHide, editingTask, setEditingTask, onSaveEd
                         <InputTextarea
                             value={editingTask.description}
                             onChange={(e) => setEditingTask({ ...editingTask, description: e.target.value })}
-                            rows={3}
+                            rows={7}
                             className="bg-[#f4f4f7] border-[#ededf2] text-[#1d1d22] focus:border-[#3f9d77]"
                         />
                     </div>
