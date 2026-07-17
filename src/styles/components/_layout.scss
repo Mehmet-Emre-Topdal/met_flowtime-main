@@ -948,6 +948,9 @@ button.btn-primary {
     display: flex;
     flex-direction: column;
     align-items: center;
+    align-self: stretch;
+    min-width: 0;
+    width: 100%;
     gap: 10px;
 }
 
@@ -972,8 +975,12 @@ button.btn-primary {
     border: 1px solid var(--border-accent);
     border-radius: 999px;
     max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
 
     span {
+        min-width: 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;

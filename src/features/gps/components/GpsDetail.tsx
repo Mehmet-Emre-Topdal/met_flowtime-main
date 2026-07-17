@@ -91,19 +91,19 @@ const GpsDetail = ({ gps, tasks, onEdit, onDelete, focusedTaskId, onFocusMove }:
                                 onClick={() => { if (task && onFocusMove) onFocusMove(task.id); }}
                                 className={`border rounded-xl px-3.5 py-3 bg-[#ffffff] transition-all ${canFocus ? 'cursor-pointer' : ''} ${isFocused ? 'border-[#7c6cd4] ring-1 ring-[#7c6cd4]/30' : `border-[#e4ecf8] ${canFocus ? 'hover:border-[#cdbff2]' : ''}`}`}
                             >
-                                <div className="flex items-center gap-2.5">
+                                <div className="flex items-center gap-2.5 flex-wrap">
                                     <span className={`w-[22px] h-[22px] rounded-[7px] flex items-center justify-center text-xs font-bold shrink-0 ${isFocused ? 'bg-[#7c6cd4] text-white' : 'bg-[#ecf2fc] text-[#3f74c4]'}`} style={{ fontFamily: 'var(--font-mono)' }}>
                                         {index + 1}
                                     </span>
-                                    <span className={`text-sm truncate ${isDone ? 'text-[#9aa0a6] line-through' : 'text-[#1d1d22]'}`}>{move.title}</span>
+                                    <span className={`text-sm flex-1 min-w-[120px] break-words ${isDone ? 'text-[#9aa0a6] line-through' : 'text-[#1d1d22]'}`}>{move.title}</span>
                                     {isFocused && (
-                                        <span className="ml-auto flex items-center gap-1 text-[10.5px] font-semibold text-[#7c6cd4] bg-[#7c6cd4]/[0.10] rounded-md px-2 py-0.5 shrink-0">
+                                        <span className="flex items-center gap-1 text-[10.5px] font-semibold text-[#7c6cd4] bg-[#7c6cd4]/[0.10] rounded-md px-2 py-0.5 shrink-0">
                                             <i className="pi pi-bolt text-[9px]" />
                                             {t("tasks.focusing")}
                                         </span>
                                     )}
                                     {task && (
-                                        <span className={`text-[10.5px] text-[#9494a0] font-semibold bg-[#f0f0f4] rounded-md px-2 py-0.5 shrink-0 ${isFocused ? '' : 'ml-auto'}`}>
+                                        <span className="text-[10.5px] text-[#9494a0] font-semibold bg-[#f0f0f4] rounded-md px-2 py-0.5 shrink-0">
                                             {t(statusLabelKey[task.status] ?? 'tasks.toDoShort')}
                                         </span>
                                     )}
