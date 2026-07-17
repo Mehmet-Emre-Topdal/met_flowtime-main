@@ -45,6 +45,8 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
         selectedTaskId,
         dispatch,
         updateTask,
+        isCreating,
+        isSavingEdit,
         showCreateDialog, setShowCreateDialog,
         newTask, setNewTask,
         showEditDialog, setShowEditDialog,
@@ -319,6 +321,7 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
                 newTask={newTask}
                 setNewTask={setNewTask}
                 onCreateTask={handleCreateTask}
+                submitting={isCreating}
             />
 
             <EditTaskDialog
@@ -327,6 +330,7 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
                 editingTask={editingTask}
                 setEditingTask={setEditingTask}
                 onSaveEdit={handleSaveEdit}
+                submitting={isSavingEdit}
             />
         </div >
     );

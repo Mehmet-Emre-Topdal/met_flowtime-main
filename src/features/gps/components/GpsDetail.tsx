@@ -4,6 +4,7 @@ import { GpsDto } from '@/types/gps';
 import { TaskDto } from '@/types/task';
 import { Button } from 'primereact/button';
 import NumericCounter from '@/features/kanban/components/NumericCounter';
+import { LinkifiedText } from '@/components/LinkifiedText';
 
 interface GpsDetailProps {
     gps: GpsDto;
@@ -48,7 +49,7 @@ const GpsDetail = ({ gps, tasks, onEdit, onDelete, focusedTaskId, onFocusMove }:
                     {gps.goals.map((goal) => (
                         <div key={goal.id} className="flex items-center gap-2.5 text-sm text-[#2b2b32] bg-[#ffffff] border border-[#e4f0eb] rounded-lg px-3 py-2.5">
                             <i className="pi pi-check text-[#2f9183] text-[11px]" />
-                            <span>{goal.text}</span>
+                            <span><LinkifiedText text={goal.text} /></span>
                         </div>
                     ))}
                 </div>
@@ -60,7 +61,7 @@ const GpsDetail = ({ gps, tasks, onEdit, onDelete, focusedTaskId, onFocusMove }:
                             {gps.antiGoals.map((anti, index) => (
                                 <div key={index} className="flex items-center gap-2.5 text-[13.5px] text-[#7a6363]">
                                     <i className="pi pi-times text-[#c87a7a] text-[11px]" />
-                                    <span>{anti}</span>
+                                    <span><LinkifiedText text={anti} /></span>
                                 </div>
                             ))}
                         </div>
@@ -125,14 +126,14 @@ const GpsDetail = ({ gps, tasks, onEdit, onDelete, focusedTaskId, onFocusMove }:
                                 <div key={scenario.id} className="flex gap-3 items-stretch bg-[#ffffff] border border-[#e4ecf8] rounded-xl px-3.5 py-3">
                                     <div className="flex-1">
                                         <div className="text-[10.5px] font-bold text-[#c87a7a] tracking-wide mb-1">{t("gps.scenarioLabel")}</div>
-                                        <div className="text-[13px] text-[#46464f] leading-snug">{scenario.scenario}</div>
+                                        <div className="text-[13px] text-[#46464f] leading-snug"><LinkifiedText text={scenario.scenario} /></div>
                                     </div>
                                     {scenario.prevention && (
                                         <>
                                             <div className="w-px bg-[#eef0f3]" />
                                             <div className="flex-1">
                                                 <div className="text-[10.5px] font-bold text-[#3f9d77] tracking-wide mb-1">{t("gps.preventionLabel")}</div>
-                                                <div className="text-[13px] text-[#46464f] leading-snug">{scenario.prevention}</div>
+                                                <div className="text-[13px] text-[#46464f] leading-snug"><LinkifiedText text={scenario.prevention} /></div>
                                             </div>
                                         </>
                                     )}
@@ -155,7 +156,7 @@ const GpsDetail = ({ gps, tasks, onEdit, onDelete, focusedTaskId, onFocusMove }:
                 {gps.system.tracking && (
                     <>
                         <div className="text-[11px] font-bold tracking-wider text-[#bd8e4e] mb-2">{t("gps.tracking").toUpperCase()}</div>
-                        <div className="text-[13.5px] text-[#46464f] leading-relaxed bg-[#ffffff] border border-[#f3e8d3] rounded-lg px-3.5 py-3 whitespace-pre-wrap">{gps.system.tracking}</div>
+                        <div className="text-[13.5px] text-[#46464f] leading-relaxed bg-[#ffffff] border border-[#f3e8d3] rounded-lg px-3.5 py-3 whitespace-pre-wrap"><LinkifiedText text={gps.system.tracking} /></div>
                     </>
                 )}
 
@@ -177,7 +178,7 @@ const GpsDetail = ({ gps, tasks, onEdit, onDelete, focusedTaskId, onFocusMove }:
                 {gps.system.accountability && (
                     <>
                         <div className="text-[11px] font-bold tracking-wider text-[#bd8e4e] mt-4 mb-2">{t("gps.accountability").toUpperCase()}</div>
-                        <div className="text-[13.5px] text-[#46464f] leading-relaxed bg-[#ffffff] border border-[#f3e8d3] rounded-lg px-3.5 py-3 whitespace-pre-wrap">{gps.system.accountability}</div>
+                        <div className="text-[13.5px] text-[#46464f] leading-relaxed bg-[#ffffff] border border-[#f3e8d3] rounded-lg px-3.5 py-3 whitespace-pre-wrap"><LinkifiedText text={gps.system.accountability} /></div>
                     </>
                 )}
             </div>

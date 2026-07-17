@@ -40,8 +40,8 @@ export function useTaskCRUD() {
     const selectedCollectionId = useAppSelector((state) => state.collection.selectedCollectionId);
 
     const { data: tasks = [], isLoading } = useGetTasksQuery(user?.uid || '', { skip: !user?.uid });
-    const [createTask] = useCreateTaskMutation();
-    const [updateTask] = useUpdateTaskMutation();
+    const [createTask, { isLoading: isCreating }] = useCreateTaskMutation();
+    const [updateTask, { isLoading: isSavingEdit }] = useUpdateTaskMutation();
     const [updateTaskStatus] = useUpdateTaskStatusMutation();
     const [archiveTask] = useArchiveTaskMutation();
 
@@ -135,6 +135,8 @@ export function useTaskCRUD() {
         dispatch,
         updateTask,
         updateTaskStatus,
+        isCreating,
+        isSavingEdit,
         showCreateDialog, setShowCreateDialog,
         newTask, setNewTask,
         showEditDialog, setShowEditDialog,

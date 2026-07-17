@@ -74,6 +74,7 @@
         "archiveConfirm": "silinecek. Bu işlem geri alınamaz.",
         "archiveHeader": "Görevi Sil",
         "focusing": "Odaklanıyorsunuz",
+        "selectForFocus": "Odak için seç",
         "focused": "dk",
         "daily": "Günlük",
         "dailyToggle": "Bunu Günlük Görev Yap",

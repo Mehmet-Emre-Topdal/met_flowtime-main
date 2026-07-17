@@ -34,9 +34,10 @@ interface EditTaskDialogProps {
     editingTask: EditingTask | null;
     setEditingTask: React.Dispatch<React.SetStateAction<EditingTask | null>>;
     onSaveEdit: () => void;
+    submitting?: boolean;
 }
 
-const EditTaskDialog = ({ visible, onHide, editingTask, setEditingTask, onSaveEdit }: EditTaskDialogProps) => {
+const EditTaskDialog = ({ visible, onHide, editingTask, setEditingTask, onSaveEdit, submitting = false }: EditTaskDialogProps) => {
     const { t } = useTranslation();
     const { collections } = useCollections();
 
@@ -68,7 +69,7 @@ const EditTaskDialog = ({ visible, onHide, editingTask, setEditingTask, onSaveEd
                         <InputText
                             value={editingTask.title}
                             onChange={(e) => setEditingTask({ ...editingTask, title: e.target.value })}
-                            onKeyDown={(e) => e.key === 'Enter' && onSaveEdit()}
+                            onKeyDown={(e) => e.key === 'Enter' && !submitting && onSaveEdit()}
                             className="bg-[#f4f4f7] border-[#ededf2] text-[#1d1d22] focus:border-[#3f9d77]"
                         />
                     </div>
@@ -157,6 +158,8 @@ const EditTaskDialog = ({ visible, onHide, editingTask, setEditingTask, onSaveEd
                         label={t("tasks.saveChanges")}
                         icon="pi pi-check"
                         onClick={onSaveEdit}
+                        loading={submitting}
+                        disabled={submitting || !editingTask.title.trim()}
                         className="btn-primary py-2.5"
                     />
                 </div>

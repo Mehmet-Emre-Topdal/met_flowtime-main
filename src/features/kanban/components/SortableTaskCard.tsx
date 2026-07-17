@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { TaskDto } from '@/types/task';
 import { useTranslation } from 'react-i18next';
 import NumericCounter from './NumericCounter';
+import { LinkifiedText } from '@/components/LinkifiedText';
 
 interface SortableTaskCardProps {
     task: TaskDto;
@@ -32,15 +33,18 @@ const SortableTaskCard = ({ task, isSelected, onClick, onEdit, onArchive }: Sort
                     ${isSelected
                         ? 'border-[#7c6cd4]'
                         : 'border-[#ededf2] hover:border-[#e2ddf6] hover:shadow-[0_7px_20px_rgba(20,20,40,0.09)] hover:-translate-y-px'}`}
-                onClick={onClick}
+                onClick={onEdit}
             >
                 <div className="absolute top-2 right-2 flex gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity z-20">
                     <button
-                        onClick={(e) => { e.stopPropagation(); onEdit(); }}
-                        className="w-8 h-8 sm:w-7 sm:h-7 lg:w-6 lg:h-6 flex items-center justify-center rounded bg-[#ededf2] hover:bg-[#e2e2ea] text-[#9494a0] hover:text-[#1d1d22] transition-colors"
-                        title={t("common.edit")}
+                        onClick={(e) => { e.stopPropagation(); onClick(); }}
+                        className={`w-8 h-8 sm:w-7 sm:h-7 lg:w-6 lg:h-6 flex items-center justify-center rounded transition-colors
+                            ${isSelected
+                                ? 'bg-[#7c6cd4]/15 text-[#7c6cd4]'
+                                : 'bg-[#ededf2] hover:bg-[#e2e2ea] text-[#9494a0] hover:text-[#1d1d22]'}`}
+                        title={t("tasks.selectForFocus")}
                     >
-                        <i className="pi pi-pencil text-xs lg:text-[10px]" />
+                        <i className="pi pi-bolt text-xs lg:text-[10px]" />
                     </button>
                     <button
                         onClick={(e) => { e.stopPropagation(); onArchive(); }}
@@ -52,7 +56,7 @@ const SortableTaskCard = ({ task, isSelected, onClick, onEdit, onArchive }: Sort
                 </div>
 
                 <div className="flex items-center gap-2 mb-1 overflow-hidden">
-                    <h5 className={`text-sm leading-tight select-none pr-16 font-semibold truncate ${task.status === 'done' ? 'text-[#9aa0a6] line-through' : 'text-[#1d1d22]'}`}>
+                    <h5 className={`text-sm leading-tight select-none pr-16 font-semibold truncate ${task.status === 'done' ? 'text-[#9aa0a6]' : 'text-[#1d1d22]'}`}>
                         {task.title}
                     </h5>
                     {task.isDaily && (
@@ -62,8 +66,12 @@ const SortableTaskCard = ({ task, isSelected, onClick, onEdit, onArchive }: Sort
                     )}
                 </div>
                 {task.description && (
-                    <p className="text-xs text-[#6b6b75]/70 mt-1 leading-relaxed select-none overflow-hidden" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-                        {task.description}
+                    <p className="text-xs text-[#6b6b75]/70 mt-1 leading-relaxed overflow-hidden select-none" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                        <LinkifiedText
+                            text={task.description}
+                            linkClassName="text-[#7c6cd4] underline hover:text-[#6b59c9] select-text"
+                            onLinkPointerDown={(e) => e.stopPropagation()}
+                        />
                     </p>
                 )}
                 {task.isNumeric && (

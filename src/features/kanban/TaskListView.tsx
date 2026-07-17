@@ -14,6 +14,7 @@ import { useCollections } from '@/features/collections/hooks/useCollections';
 import CreateTaskDialog from './components/CreateTaskDialog';
 import EditTaskDialog from './components/EditTaskDialog';
 import NumericCounter from './components/NumericCounter';
+import { LinkifiedText } from '@/components/LinkifiedText';
 
 interface TaskListViewProps {
     filterDaily: boolean;
@@ -27,6 +28,8 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
         selectedTaskId,
         dispatch,
         updateTaskStatus,
+        isCreating,
+        isSavingEdit,
         showCreateDialog, setShowCreateDialog,
         newTask, setNewTask,
         showEditDialog, setShowEditDialog,
@@ -145,7 +148,7 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                             }}
                         >
                             <div
-                                onClick={() => handleTaskClick(task.id)}
+                                onClick={() => handleEditTask(task)}
                                 className={`flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-3.5 rounded-lg border transition-all duration-200 cursor-pointer group gap-3
                                     ${selectedTaskId === task.id
                                         ? 'bg-[#7c6cd4]/5 border-[#7c6cd4]/30'
@@ -225,7 +228,7 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                                         </div>
                                         {task.description && (
                                             <p className="text-xs text-[#6b6b75]/70 mt-1 leading-relaxed line-clamp-1 sm:line-clamp-2">
-                                                {task.description}
+                                                <LinkifiedText text={task.description} />
                                             </p>
                                         )}
                                     </div>
@@ -234,11 +237,14 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                                 <div className="flex items-center justify-between sm:justify-end gap-3 mt-1 sm:mt-0">
                                     <div className="flex items-center gap-2">
                                         <button
-                                            onClick={(e) => { e.stopPropagation(); handleEditTask(task); }}
-                                            className="w-9 h-9 sm:w-8 sm:h-8 lg:w-7 lg:h-7 flex items-center justify-center rounded bg-[#ededf2] hover:bg-[#e2e2ea] text-[#6b6b75] hover:text-[#1d1d22] transition-colors"
-                                            title={t("common.edit")}
+                                            onClick={(e) => { e.stopPropagation(); handleTaskClick(task.id); }}
+                                            className={`w-9 h-9 sm:w-8 sm:h-8 lg:w-7 lg:h-7 flex items-center justify-center rounded transition-colors
+                                                ${selectedTaskId === task.id
+                                                    ? 'bg-[#7c6cd4]/15 text-[#7c6cd4]'
+                                                    : 'bg-[#ededf2] hover:bg-[#e2e2ea] text-[#6b6b75] hover:text-[#1d1d22]'}`}
+                                            title={t("tasks.selectForFocus")}
                                         >
-                                            <i className="pi pi-pencil text-sm sm:text-xs" />
+                                            <i className="pi pi-bolt text-sm sm:text-xs" />
                                         </button>
                                         <button
                                             onClick={(e) => { e.stopPropagation(); handleArchiveTask(task); }}
@@ -269,6 +275,7 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                 newTask={newTask}
                 setNewTask={setNewTask}
                 onCreateTask={handleCreateTask}
+                submitting={isCreating}
             />
 
             <EditTaskDialog
@@ -277,6 +284,7 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                 editingTask={editingTask}
                 setEditingTask={setEditingTask}
                 onSaveEdit={handleSaveEdit}
+                submitting={isSavingEdit}
             />
         </div>
     );

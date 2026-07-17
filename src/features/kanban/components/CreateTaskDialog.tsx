@@ -25,9 +25,10 @@ interface CreateTaskDialogProps {
     newTask: NewTask;
     setNewTask: React.Dispatch<React.SetStateAction<NewTask>>;
     onCreateTask: () => void;
+    submitting?: boolean;
 }
 
-const CreateTaskDialog = ({ visible, onHide, newTask, setNewTask, onCreateTask }: CreateTaskDialogProps) => {
+const CreateTaskDialog = ({ visible, onHide, newTask, setNewTask, onCreateTask, submitting = false }: CreateTaskDialogProps) => {
     const { t } = useTranslation();
 
     return (
@@ -44,7 +45,7 @@ const CreateTaskDialog = ({ visible, onHide, newTask, setNewTask, onCreateTask }
                     <InputText
                         value={newTask.title}
                         onChange={(e) => setNewTask({ ...newTask, title: e.target.value })}
-                        onKeyDown={(e) => e.key === 'Enter' && onCreateTask()}
+                        onKeyDown={(e) => e.key === 'Enter' && !submitting && onCreateTask()}
                         className="bg-[#f4f4f7] border-[#ededf2] text-[#1d1d22] focus:border-[#3f9d77]"
                     />
                 </div>
@@ -106,6 +107,8 @@ const CreateTaskDialog = ({ visible, onHide, newTask, setNewTask, onCreateTask }
                 <Button
                     label={t("tasks.createTask")}
                     onClick={onCreateTask}
+                    loading={submitting}
+                    disabled={submitting || !newTask.title.trim()}
                     className="btn-primary py-2.5"
                 />
             </div>
