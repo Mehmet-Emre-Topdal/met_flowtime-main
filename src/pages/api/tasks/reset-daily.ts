@@ -33,10 +33,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         let resetCount = 0;
 
         snapshot.docs.forEach(d => {
-            if (d.data().lastResetDate !== today) {
+            const data = d.data();
+            if (data.lastResetDate !== today) {
+                const progressReset = data.isNumeric ? { remainingCount: data.targetCount ?? null } : {};
                 batch.update(d.ref, {
                     status: 'todo',
                     lastResetDate: today,
+                    ...progressReset,
                     updatedAt: FieldValue.serverTimestamp(),
                 });
                 resetCount++;

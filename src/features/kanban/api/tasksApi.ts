@@ -1,5 +1,5 @@
 import { baseApi } from "@/store/api/baseApi";
-import { TaskDto, TaskCreateInput, TaskUpdateInput } from "@/types/task";
+import { TaskDto, TaskCreateInput, TaskStatus, TaskUpdateInput } from "@/types/task";
 
 export const tasksApi = baseApi.injectEndpoints({
     overrideExisting: true,
@@ -20,13 +20,13 @@ export const tasksApi = baseApi.injectEndpoints({
             invalidatesTags: ["Task"],
         }),
 
-        updateTaskNumeric: builder.mutation<{ success: boolean }, { taskId: string; remainingCount: number }>({
-            query: ({ taskId, remainingCount }) => ({
+        updateTaskNumeric: builder.mutation<{ success: boolean }, { taskId: string; remainingCount: number; status?: TaskStatus }>({
+            query: ({ taskId, remainingCount, status }) => ({
                 url: `tasks/${taskId}`,
                 method: 'PUT',
-                body: { remainingCount },
+                body: status === undefined ? { remainingCount } : { remainingCount, status },
             }),
-            async onQueryStarted({ taskId, remainingCount }, { dispatch, queryFulfilled, getState }) {
+            async onQueryStarted({ taskId, remainingCount, status }, { dispatch, queryFulfilled, getState }) {
                 const state = getState() as { auth?: { user?: { uid?: string } } };
                 const userId = state.auth?.user?.uid;
                 if (!userId) return;
@@ -36,6 +36,7 @@ export const tasksApi = baseApi.injectEndpoints({
                         const task = draft.find(t => t.id === taskId);
                         if (task) {
                             task.remainingCount = remainingCount;
+                            if (status !== undefined) task.status = status;
                         }
                     })
                 );
@@ -85,6 +86,7 @@ export const tasksApi = baseApi.injectEndpoints({
                                 task.collectionId = updates.collectionId;
                             }
                             if (updates.date !== undefined) {
+                                if (updates.date !== task.date) task.dayOrder = null;
                                 task.date = updates.date;
                             }
                         }

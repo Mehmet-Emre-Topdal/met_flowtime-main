@@ -19,7 +19,13 @@ const NumericCounter = ({ task }: NumericCounterProps) => {
     const setRemaining = (next: number) => {
         const clamped = target > 0 ? Math.min(target, Math.max(0, next)) : Math.max(0, next);
         if (clamped === remaining) return;
-        updateTaskNumeric({ taskId: task.id, remainingCount: clamped });
+        const isNowComplete = clamped <= 0;
+        const status = isNowComplete && task.status !== 'done'
+            ? 'done'
+            : !isNowComplete && task.status === 'done'
+                ? 'todo'
+                : undefined;
+        updateTaskNumeric({ taskId: task.id, remainingCount: clamped, status });
     };
 
     const stopPropagation = (event: React.SyntheticEvent) => event.stopPropagation();

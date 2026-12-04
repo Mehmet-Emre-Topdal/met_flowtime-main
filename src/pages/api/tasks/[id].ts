@@ -54,6 +54,7 @@ async function handlePut(userId: string, taskId: string, req: NextApiRequest, re
             return res.status(400).json({ error: 'invalid date' });
         }
         updates.date = body.date;
+        if (body.dayOrder === undefined && body.date !== (snap.data()?.date ?? null)) updates.dayOrder = null;
     }
     if (body.dayOrder !== undefined) {
         if (body.dayOrder !== null && !Number.isFinite(body.dayOrder)) {
