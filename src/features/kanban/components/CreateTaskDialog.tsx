@@ -5,16 +5,16 @@ import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { InputNumber } from 'primereact/inputnumber';
 import { Checkbox } from 'primereact/checkbox';
-import { Tooltip } from 'primereact/tooltip';
 import { Button } from 'primereact/button';
-import { TaskStatus } from '@/types/task';
+import { TaskRepeat, TaskStatus } from '@/types/task';
+import RepeatSelector from './RepeatSelector';
 import { useTranslation } from 'react-i18next';
 
 interface NewTask {
     title: string;
     description: string;
     status: TaskStatus;
-    isDaily: boolean;
+    repeat: TaskRepeat | null;
     isNumeric: boolean;
     targetCount: number | null;
 }
@@ -58,28 +58,7 @@ const CreateTaskDialog = ({ visible, onHide, newTask, setNewTask, onCreateTask, 
                         className="bg-[#f4f4f7] border-[#ededf2] text-[#1d1d22] focus:border-[#3f9d77]"
                     />
                 </div>
-                <div className="flex items-center gap-3 p-3 rounded-lg border border-[#ededf2] bg-[#f4f4f7]">
-                    <Checkbox
-                        inputId="kanban-daily-toggle"
-                        checked={newTask.isDaily}
-                        onChange={(e) => setNewTask({ ...newTask, isDaily: e.checked ?? false })}
-                        className="daily-checkbox"
-                    />
-                    <label htmlFor="kanban-daily-toggle" className="text-xs text-[#9494a0] font-medium cursor-pointer select-none">
-                        {t("tasks.dailyToggle")}
-                    </label>
-                    <i
-                        className="pi pi-question-circle text-[#e2e2ea] hover:text-[#6b6b75] text-xs cursor-help transition-colors ml-auto"
-                        id="kanban-daily-tooltip-icon"
-                    />
-                    <Tooltip
-                        target="#kanban-daily-tooltip-icon"
-                        position="top"
-                        pt={{ text: { className: 'bg-[#ffffff] text-[#1d1d22] text-[11px] border border-[#ededf2] p-3 rounded-lg' } }}
-                    >
-                        {t("tasks.dailyTooltip")}
-                    </Tooltip>
-                </div>
+                <RepeatSelector value={newTask.repeat} onChange={(repeat) => setNewTask({ ...newTask, repeat })} />
                 <div className="flex flex-col gap-3 p-3 rounded-lg border border-[#ededf2] bg-[#f4f4f7]">
                     <div className="flex items-center gap-3">
                         <Checkbox

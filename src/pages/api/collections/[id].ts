@@ -3,6 +3,7 @@ import { adminDb } from '@/lib/firebase-admin';
 import { verifyToken } from '@/lib/api-auth';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { CollectionUpdateInput } from '@/types/collection';
+import { MAX_BOARD_COLUMNS, MIN_BOARD_COLUMNS } from '@/types/config';
 
 async function handlePut(userId: string, collectionId: string, req: NextApiRequest, res: NextApiResponse) {
     const collectionRef = adminDb.collection('collections').doc(collectionId);
@@ -17,6 +18,12 @@ async function handlePut(userId: string, collectionId: string, req: NextApiReque
 
     if (body.name !== undefined) updates.name = body.name.trim();
     if (body.color !== undefined) updates.color = body.color;
+    if (body.boardColumns !== undefined) {
+        const isValidColumns = Array.isArray(body.boardColumns) && body.boardColumns.length >= MIN_BOARD_COLUMNS && body.boardColumns.length <= MAX_BOARD_COLUMNS
+            && body.boardColumns.every(column => typeof column.id === 'string' && column.id.length > 0 && typeof column.title === 'string' && typeof column.color === 'string');
+        if (!isValidColumns) return res.status(400).json({ error: 'invalid boardColumns' });
+        updates.boardColumns = body.boardColumns.map(column => ({ id: column.id, title: column.title.trim().slice(0, 40), color: column.color }));
+    }
 
     await collectionRef.update(updates);
     return res.status(200).json({ success: true });

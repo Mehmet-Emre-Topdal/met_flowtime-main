@@ -38,7 +38,9 @@
         "goals": "Hedefler",
         "collections": "KOLEKSİYONLAR",
         "addCollection": "+ Koleksiyon ekle",
-        "focusModeOn": "Odak modu açık"
+        "focusModeOn": "Odak modu açık",
+        "plan": "Ajanda",
+        "today": "Bugün"
     },
     "timer": {
         "focusSession": "Odaklanma Oturumu",
@@ -76,6 +78,7 @@
         "focusing": "Odaklanıyorsunuz",
         "selectForFocus": "Odak için seç",
         "focused": "dk",
+        "focusedTotalLabel": "toplam odak",
         "daily": "Günlük",
         "dailyToggle": "Bunu Günlük Görev Yap",
         "dailyTooltip": "Bu görev her gece yarısı listenizde tekrar aktif olur.",
@@ -89,7 +92,16 @@
         "numericToggle": "Sayısal Görev",
         "targetCount": "Hedef adet",
         "remaining": "Kalan",
-        "collectionLabel": "Koleksiyon"
+        "collectionLabel": "Koleksiyon",
+        "detailsLabel": "Detaylar",
+        "dateLabel": "Tarih",
+        "clearDate": "Tarihi kaldır",
+        "repeatLabel": "Tekrar",
+        "repeatNone": "Yok",
+        "repeatDaily": "Her gün",
+        "repeatWeekdays": "Hafta içi",
+        "repeatHint": "Tekrarlayan görevler her gün (hafta içi seçilirse yalnızca Pazartesi–Cuma) yeniden aktif olur ve Bugün listesinde görünür.",
+        "deleteTask": "Görevi Sil"
     },
     "settings": {
         "title": "Ayarlar",
@@ -111,7 +123,9 @@
             "bell": "Zil",
             "digital": "Dijital",
             "birds": "Kuşlar"
-        }
+        },
+        "displayName": "Adın",
+        "displayNameDesc": "Kenar çubuğunda ve karşılama mesajında görünür."
     },
     "notes": {
         "quickNotes": "Hızlı Notlar",
@@ -144,7 +158,8 @@
         "noActiveTask": "Görev seçilmedi",
         "layout": "Düzen",
         "panelA": "Panel A",
-        "panelB": "Panel B"
+        "panelB": "Panel B",
+        "plannedSummary": "Bugün için {{today}} görev planlı, yarın için {{tomorrow}} görev seçtin."
     },
     "collections": {
         "newCollection": "Yeni koleksiyon",
@@ -155,7 +170,8 @@
         "deleteHeader": "Koleksiyonu Sil",
         "deleteConfirm": "koleksiyonu içindeki tüm görevlerle birlikte silinecek. Bu işlem geri alınamaz.",
         "editCollection": "Koleksiyonu Düzenle",
-        "color": "Renk"
+        "color": "Renk",
+        "todayAll": "Bugün · tüm koleksiyonlar"
     },
     "gps": {
         "nav": "GPS",
@@ -219,5 +235,44 @@
             "sat": "Cumartesi",
             "sun": "Pazar"
         }
+    },
+    "markdown": {
+        "bold": "Kalın (⌘B)",
+        "italic": "İtalik (⌘I)",
+        "heading": "Başlık",
+        "bulletList": "Liste",
+        "checkList": "Yapılacak listesi",
+        "link": "Bağlantı",
+        "code": "Kod",
+        "placeholder": "Yazmaya başla… Kısayollar: ⌘B kalın, ⌘I italik, “- ” liste, “[ ] ” yapılacak, “## ” başlık",
+        "strike": "Üstü çizili",
+        "orderedList": "Numaralı liste",
+        "quote": "Alıntı",
+        "linkPrompt": "Bağlantı adresi (boş bırakırsan bağlantı kaldırılır)"
+    },
+    "board": {
+        "columnsDesc": "Bu panonun sütunlarını yeniden adlandır, renklerini değiştir, sütun ekle veya çıkar. İlk ve son sütun sabittir.",
+        "columnCount": "{{count}} / {{max}} sütun",
+        "changeColor": "Rengi değiştir",
+        "untitledColumn": "Yeni sütun",
+        "firstColumn": "İlk sütun",
+        "lastColumn": "Son sütun",
+        "moveUp": "Sola taşı",
+        "moveDown": "Sağa taşı",
+        "removeColumn": "Sütunu sil",
+        "addColumn": "Sütun ekle",
+        "removeHint": "Silinen bir sütundaki görevler de kaydettiğinde silinir.",
+        "clearColumn": "Temizle",
+        "clearColumnHeader": "Sütunu Temizle",
+        "clearColumnConfirm": "\"{{column}}\" sütunundaki {{count}} görev silinecek. Bu işlem geri alınamaz.",
+        "clearColumnAccept": "Hepsini sil",
+        "editColumns": "Sütunlar",
+        "columnsDialogTitle": "Pano sütunları · {{board}}",
+        "taskCount": "{{count}} görev",
+        "removeColumnsHeader": "Sütunları Sil",
+        "removeColumnsConfirm": "Silinen sütunlardaki {{count}} görev de silinecek. Bu işlem geri alınamaz.",
+        "removeColumnsAccept": "Sil ve kaydet",
+        "todayEmpty": "Bugün için planlanmış görev yok. Ajanda'dan görevleri bugüne sürükleyebilir ya da buradan yeni görev ekleyebilirsin.",
+        "openPlan": "Ajanda'yı aç"
     }
 }

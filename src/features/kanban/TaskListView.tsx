@@ -1,20 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { REPEAT_LABEL_KEYS } from '@/features/kanban/utils/taskSchedule';
 import Link from 'next/link';
 import { useAppDispatch } from '@/hooks/storeHooks';
 import { setSelectedTaskId } from './slices/taskSlice';
-import { TaskDto } from '@/types/task';
+import { DONE_STATUS, TaskDto, TODO_STATUS } from '@/types/task';
 import { Button } from 'primereact/button';
-import { Tag } from 'primereact/tag';
 import { ConfirmDialog } from 'primereact/confirmdialog';
 import { Checkbox } from 'primereact/checkbox';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useTaskCRUD } from './hooks/useTaskCRUD';
+import { useBoardColumns } from './hooks/useBoardColumns';
 import { useCollections } from '@/features/collections/hooks/useCollections';
 import CreateTaskDialog from './components/CreateTaskDialog';
 import EditTaskDialog from './components/EditTaskDialog';
 import NumericCounter from './components/NumericCounter';
 import { LinkifiedText } from '@/components/LinkifiedText';
+import { stripMarkdown } from '@/utils/markdownText';
 
 interface TaskListViewProps {
     filterDaily: boolean;
@@ -41,6 +43,7 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
     } = useTaskCRUD();
 
     const { selectedCollectionId, taskMatchesCollection } = useCollections();
+    const { columns: boardColumns, columnIdOfTask, findColumn } = useBoardColumns();
     const [hideCompleted, setHideCompleted] = useState(false);
     const [statusDropdownTaskId, setStatusDropdownTaskId] = useState<string | null>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -60,28 +63,6 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
         dispatch(setSelectedTaskId(taskId === selectedTaskId ? null : taskId));
     };
 
-    const getStatusSeverity = (status: string): "success" | "warning" | "secondary" => {
-        switch (status) {
-            case 'done': return 'success';
-            case 'inprogress': return 'warning';
-            default: return 'secondary';
-        }
-    };
-
-    const getStatusLabel = (status: string) => {
-        switch (status) {
-            case 'done': return t("tasks.done");
-            case 'inprogress': return t("tasks.inProgress");
-            default: return t("tasks.toDo");
-        }
-    };
-
-    const statusOptions: { value: string; label: string; icon: string; color: string }[] = [
-        { value: 'todo', label: t("tasks.toDoShort"), icon: 'pi pi-circle', color: 'text-[#6b6b75]' },
-        { value: 'inprogress', label: t("tasks.inProgressShort"), icon: 'pi pi-spinner', color: 'text-[#7c6cd4]' },
-        { value: 'done', label: t("tasks.doneShort"), icon: 'pi pi-check-circle', color: 'text-emerald-500' },
-    ];
-
     const handleStatusSelect = async (taskId: string, newStatus: string) => {
         setStatusDropdownTaskId(null);
         try {
@@ -93,15 +74,19 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
 
     if (isLoading) return null;
 
-    const statusPriority: Record<string, number> = { inprogress: 0, todo: 1, done: 2 };
+    const columnPriority = (columnId: string) => {
+        if (columnId === DONE_STATUS) return boardColumns.length + 1;
+        if (columnId === TODO_STATUS) return boardColumns.length;
+        return boardColumns.findIndex((column) => column.id === columnId);
+    };
     const filteredTasks = tasks.filter((t: TaskDto) => {
         if (!taskMatchesCollection(t, selectedCollectionId)) return false;
         if (filterDaily && !t.isDaily) return false;
-        if (hideCompleted && t.status === 'done') return false;
+        if (hideCompleted && t.status === DONE_STATUS) return false;
         return true;
     });
     const sortedTasks = [...filteredTasks].sort(
-        (a, b) => (statusPriority[a.status] ?? 1) - (statusPriority[b.status] ?? 1)
+        (a, b) => columnPriority(columnIdOfTask(a)) - columnPriority(columnIdOfTask(b))
     );
 
     return (
@@ -161,9 +146,9 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                                                 ${selectedTaskId === task.id ? 'text-[#1d1d22]' : 'text-[#9494a0] group-hover:text-[#1d1d22]'}`}>
                                                 {task.title}
                                             </span>
-                                            {task.isDaily && (
+                                            {task.repeat && (
                                                 <span className="text-[9px] text-[#3f9d77] border border-[#7c6cd4]/30 bg-[#7c6cd4]/5 rounded px-1.5 py-0.5 font-semibold uppercase tracking-wider shrink-0">
-                                                    {t("tasks.daily")}
+                                                    {t(REPEAT_LABEL_KEYS[task.repeat])}
                                                 </span>
                                             )}
                                             {task.gpsId && (
@@ -182,38 +167,40 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                                                 </div>
                                             )}
                                             <div className="relative shrink-0">
-                                                <Tag
-                                                    value={getStatusLabel(task.status)}
-                                                    severity={getStatusSeverity(task.status)}
-                                                    className="text-[8px] tracking-wide px-2 py-0.5 rounded font-medium border border-current bg-transparent cursor-pointer transition-opacity opacity-100 hover:opacity-75"
+                                                <button
+                                                    type="button"
+                                                    className="flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded font-semibold border border-[#e2e2ea] bg-transparent text-[#46464f] cursor-pointer transition-opacity hover:opacity-75"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         setStatusDropdownTaskId(
                                                             statusDropdownTaskId === task.id ? null : task.id
                                                         );
                                                     }}
-                                                />
+                                                >
+                                                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: findColumn(columnIdOfTask(task)).color }} />
+                                                    {findColumn(columnIdOfTask(task)).label}
+                                                </button>
                                                 {statusDropdownTaskId === task.id && (
                                                     <div
                                                         ref={dropdownRef}
                                                         className="absolute left-0 top-full mt-1 z-50 bg-[#ffffff] border border-[#ededf2] rounded-lg overflow-hidden min-w-[140px] animate-dropdown-in shadow-xl"
                                                     >
-                                                        {statusOptions.map((opt) => (
+                                                        {boardColumns.map((opt) => (
                                                             <button
-                                                                key={opt.value}
+                                                                key={opt.id}
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
-                                                                    handleStatusSelect(task.id, opt.value);
+                                                                    handleStatusSelect(task.id, opt.id);
                                                                 }}
                                                                 className={`w-full flex items-center gap-2 px-3 py-2.5 sm:py-2 text-xs transition-colors
-                                                                    ${task.status === opt.value
+                                                                    ${columnIdOfTask(task) === opt.id
                                                                         ? 'bg-[#ededf2] text-[#1d1d22]'
                                                                         : 'text-[#9494a0] hover:bg-[#ededf2] hover:text-[#1d1d22]'
                                                                     }`}
                                                             >
-                                                                <i className={`${opt.icon} text-[10px] ${opt.color}`} />
+                                                                <span className="w-2 h-2 rounded-full shrink-0" style={{ background: opt.color }} />
                                                                 <span>{opt.label}</span>
-                                                                {task.status === opt.value && (
+                                                                {columnIdOfTask(task) === opt.id && (
                                                                     <i className="pi pi-check text-[8px] text-[#7c6cd4] ml-auto" />
                                                                 )}
                                                             </button>
@@ -222,13 +209,14 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                                                 )}
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                                            <span className="text-[10px] text-[#6b6b75]">{task.totalFocusedTime} {t("tasks.focused")}</span>
-                                            {task.isNumeric && <NumericCounter task={task} />}
-                                        </div>
+                                        {task.isNumeric && (
+                                            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                                <NumericCounter task={task} />
+                                            </div>
+                                        )}
                                         {task.description && (
                                             <p className="text-xs text-[#6b6b75]/70 mt-1 leading-relaxed line-clamp-1 sm:line-clamp-2">
-                                                <LinkifiedText text={task.description} />
+                                                <LinkifiedText text={stripMarkdown(task.description)} />
                                             </p>
                                         )}
                                     </div>

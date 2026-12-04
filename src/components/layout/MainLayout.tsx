@@ -1,7 +1,7 @@
 import React, { ReactNode, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
-import { LayoutGrid, Target } from "lucide-react";
+import { CalendarDays, LayoutGrid, Sun, Target } from "lucide-react";
 import { Menu } from "primereact/menu";
 import { useAppSelector, useAppDispatch } from "@/hooks/storeHooks";
 import { useLogoutMutation } from "@/features/auth/api/authApi";
@@ -9,7 +9,7 @@ import { resetTimer, updateConfig, setLoadedFromFirebase } from "@/features/time
 import { useGetUserConfigQuery } from "@/features/timer/api/timerApi";
 import { DEFAULT_CONFIG } from "@/types/config";
 import { resetTask } from "@/features/kanban/slices/taskSlice";
-import { resetCollection, setSelectedCollectionId, openCreateCollectionModal, openEditCollectionModal } from "@/features/collections/slices/collectionSlice";
+import { resetCollection, setSelectedCollectionId, openCreateCollectionModal, openEditCollectionModal, TODAY_VIEW_ID } from "@/features/collections/slices/collectionSlice";
 import { useCollections } from "@/features/collections/hooks/useCollections";
 import { useDeleteCollectionMutation } from "@/features/collections/api/collectionsApi";
 import { useGetTasksQuery } from "@/features/kanban/api/tasksApi";
@@ -37,7 +37,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     const isLoadedFromFirebase = useAppSelector((state) => state.timer.isLoadedFromFirebase);
     const { data: firebaseConfig } = useGetUserConfigQuery(user?.uid || "", { skip: !user?.uid || isLoadedFromFirebase });
     const [logout] = useLogoutMutation();
-    const { collections, selectedCollectionId, countTasksInCollection } = useCollections();
+    const { collections, selectedCollectionId, countTasksInCollection, isTodayView } = useCollections();
     const { data: tasks = [] } = useGetTasksQuery(user?.uid || "", { skip: !user?.uid });
     const [deleteCollection] = useDeleteCollectionMutation();
 
@@ -90,7 +90,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             message: `"${collection.name}" ${t("collections.deleteConfirm")}`,
             header: t("collections.deleteHeader"),
             icon: "pi pi-exclamation-triangle",
-            acceptClassName: "bg-red-500 text-white border-red-500 px-4 py-2 rounded-lg ml-2",
+            acceptClassName: "confirm-danger-button px-4 py-2 rounded-lg ml-2",
             rejectClassName: "border border-[#e2e2ea] text-[#6b6b75] px-4 py-2 rounded-lg",
             acceptLabel: t("common.delete"),
             rejectLabel: t("common.cancel"),
@@ -108,8 +108,14 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         });
     };
 
-    const navItemClass = (path: string) =>
-        `sidebar-nav-item ${router.pathname === path ? "sidebar-nav-item--active" : ""}`;
+    const navItemClass = (path: string, isActive = router.pathname === path) =>
+        `sidebar-nav-item ${isActive ? "sidebar-nav-item--active" : ""}`;
+
+    const openTodayView = () => dispatch(setSelectedCollectionId(TODAY_VIEW_ID));
+
+    const openBoardView = () => {
+        if (isTodayView && collections[0]) dispatch(setSelectedCollectionId(collections[0].id));
+    };
 
     const userName = user?.displayName?.split(" ")[0] || user?.email?.split("@")[0] || "";
     const userInitial = userName.charAt(0).toUpperCase();
@@ -123,9 +129,18 @@ const MainLayout = ({ children }: MainLayoutProps) => {
                 </Link>
 
                 <div className="sidebar-nav">
-                    <Link href="/" className={navItemClass("/")}>
+                    <Link href="/" onClick={openTodayView} className={navItemClass("/", router.pathname === "/" && isTodayView)}>
+                        <Sun size={18} strokeWidth={1.8} />
+                        <span>{t("nav.today")}</span>
+                        <span className="sidebar-nav-item__count">{countTasksInCollection(tasks, TODAY_VIEW_ID)}</span>
+                    </Link>
+                    <Link href="/" onClick={openBoardView} className={navItemClass("/", router.pathname === "/" && !isTodayView)}>
                         <LayoutGrid size={18} strokeWidth={1.8} />
                         <span>{t("nav.home")}</span>
+                    </Link>
+                    <Link href="/plan" className={navItemClass("/plan")}>
+                        <CalendarDays size={18} strokeWidth={1.8} />
+                        <span>{t("nav.plan")}</span>
                     </Link>
                     <Link href="/gps" className={navItemClass("/gps")}>
                         <Target size={18} strokeWidth={1.8} />

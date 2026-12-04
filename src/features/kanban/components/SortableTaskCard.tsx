@@ -1,11 +1,15 @@
 import React from 'react';
+import { REPEAT_LABEL_KEYS } from '@/features/kanban/utils/taskSchedule';
 import Link from 'next/link';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { TaskDto } from '@/types/task';
+import { DONE_STATUS, TaskDto } from '@/types/task';
 import { useTranslation } from 'react-i18next';
 import NumericCounter from './NumericCounter';
 import { LinkifiedText } from '@/components/LinkifiedText';
+import { stripMarkdown } from '@/utils/markdownText';
+import { todayStr } from '@/utils/dateHelpers';
+import { relativeDayLabel } from '@/features/plan/planDates';
 
 interface SortableTaskCardProps {
     task: TaskDto;
@@ -27,7 +31,7 @@ const SortableTaskCard = ({ task, isSelected, onClick, onEdit, onArchive }: Sort
     };
 
     return (
-        <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="touch-none">
+        <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="touch-manipulation">
             <div
                 className={`relative p-3.5 rounded-xl cursor-grab active:cursor-grabbing border bg-[#ffffff] group transition-all overflow-hidden shadow-[0_1px_2px_rgba(20,20,40,0.04)]
                     ${isSelected
@@ -56,19 +60,19 @@ const SortableTaskCard = ({ task, isSelected, onClick, onEdit, onArchive }: Sort
                 </div>
 
                 <div className="flex items-center gap-2 mb-1 overflow-hidden">
-                    <h5 className={`text-sm leading-tight select-none pr-16 font-semibold truncate ${task.status === 'done' ? 'text-[#9aa0a6]' : 'text-[#1d1d22]'}`}>
+                    <h5 className={`text-sm leading-tight select-none pr-16 font-semibold truncate ${task.status === DONE_STATUS ? 'text-[#9aa0a6]' : 'text-[#1d1d22]'}`}>
                         {task.title}
                     </h5>
-                    {task.isDaily && (
+                    {task.repeat && (
                         <span className="text-[9px] text-[#7c6cd4] border border-[#7c6cd4]/30 bg-[#7c6cd4]/5 rounded px-1.5 py-0.5 font-semibold uppercase tracking-wider shrink-0">
-                            {t("tasks.daily")}
+                            {t(REPEAT_LABEL_KEYS[task.repeat])}
                         </span>
                     )}
                 </div>
                 {task.description && (
                     <p className="text-xs text-[#6b6b75]/70 mt-1 leading-relaxed overflow-hidden select-none" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                         <LinkifiedText
-                            text={task.description}
+                            text={stripMarkdown(task.description)}
                             linkClassName="text-[#7c6cd4] underline hover:text-[#6b59c9] select-text"
                             onLinkPointerDown={(e) => e.stopPropagation()}
                         />
@@ -77,6 +81,14 @@ const SortableTaskCard = ({ task, isSelected, onClick, onEdit, onArchive }: Sort
                 {task.isNumeric && (
                     <div className="mt-3">
                         <NumericCounter task={task} />
+                    </div>
+                )}
+                {task.date && (
+                    <div className="mt-2.5">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${task.date < todayStr() && task.status !== DONE_STATUS ? 'bg-red-500/10 text-[#b03f3f]' : 'bg-[#7c6cd4]/10 text-[#5a4bb0]'}`}>
+                            <i className="pi pi-calendar text-[9px]" />
+                            {relativeDayLabel(task.date, todayStr())}
+                        </span>
                     </div>
                 )}
                 {task.gpsId && (
@@ -91,18 +103,14 @@ const SortableTaskCard = ({ task, isSelected, onClick, onEdit, onArchive }: Sort
                         </Link>
                     </div>
                 )}
-                <div className="flex items-center justify-between mt-3">
-                    <div className="flex items-center gap-1.5 text-[10px] text-[#6b6b75]">
-                        <i className="pi pi-clock text-[9px]" />
-                        <span>{task.totalFocusedTime} {t("tasks.focused")}</span>
-                    </div>
-                    {isSelected && (
-                        <div className="flex items-center gap-1 ml-2 bg-[#7c6cd4]/10 px-1.5 py-0.5 rounded">
+                {isSelected && (
+                    <div className="flex items-center justify-end mt-3">
+                        <div className="flex items-center gap-1 bg-[#7c6cd4]/10 px-1.5 py-0.5 rounded">
                             <span className="text-[9px] text-[#7c6cd4] font-medium">{t("tasks.focusing")}</span>
                             <i className="pi pi-bolt text-[#7c6cd4] text-[9px] animate-pulse"></i>
                         </div>
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -4,17 +4,14 @@ import { useDroppable } from '@dnd-kit/core';
 interface DroppableColumnProps {
     status: string;
     label: string;
+    color: string;
     count: number;
+    onClear: () => void;
+    clearLabel: string;
     children: React.ReactNode;
 }
 
-const columnDotColors: Record<string, string> = {
-    todo: '#bcbcc6',
-    inprogress: '#d9a24e',
-    done: '#3f9d77',
-};
-
-const DroppableColumn = ({ status, label, count, children }: DroppableColumnProps) => {
+const DroppableColumn = ({ status, label, color, count, onClear, clearLabel, children }: DroppableColumnProps) => {
     const { isOver, setNodeRef } = useDroppable({ id: status });
 
     return (
@@ -29,12 +26,23 @@ const DroppableColumn = ({ status, label, count, children }: DroppableColumnProp
             <div className="flex items-center gap-2 px-1.5 pb-3">
                 <span
                     className="w-2 h-2 rounded-full shrink-0"
-                    style={{ background: columnDotColors[status] ?? '#bcbcc6' }}
+                    style={{ background: color }}
                 />
-                <span className="text-[13px] font-semibold text-[#46464f]">{label}</span>
+                <span className="text-[13px] font-semibold text-[#46464f] truncate">{label}</span>
                 <span className="text-xs text-[#a0a0aa] font-semibold bg-[#e4e4ea] rounded-full px-2 py-px">
                     {count}
                 </span>
+                {count > 0 && (
+                    <button
+                        type="button"
+                        onClick={onClear}
+                        title={clearLabel}
+                        className="ml-auto flex items-center gap-1 h-6 px-2 rounded-md text-[11px] font-semibold text-[#9494a0] hover:bg-red-500/10 hover:text-red-500 transition-colors"
+                    >
+                        <i className="pi pi-trash text-[10px]" />
+                        <span className="hidden sm:inline">{clearLabel}</span>
+                    </button>
+                )}
             </div>
             <div className="flex flex-col gap-2.5 flex-1">{children}</div>
         </div>

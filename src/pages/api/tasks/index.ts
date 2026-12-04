@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyToken } from '@/lib/api-auth';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import type { TaskDto, TaskCreateInput } from '@/types/task';
+import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, type TaskDto, type TaskCreateInput } from '@/types/task';
 import { parseFirestoreTimestamp } from '@/lib/firestoreHelpers';
 import { todayStr } from '@/utils/dateHelpers';
 
@@ -29,6 +29,7 @@ async function handleGet(userId: string, res: NextApiResponse) {
                 order: data.order,
                 isArchived: data.isArchived,
                 isDaily: data.isDaily,
+                repeat: data.isDaily ? (data.repeat === 'weekdays' ? 'weekdays' as const : 'daily' as const) : null,
                 lastResetDate: data.lastResetDate ?? '',
                 isNumeric: data.isNumeric ?? false,
                 targetCount: data.targetCount ?? null,
@@ -36,6 +37,8 @@ async function handleGet(userId: string, res: NextApiResponse) {
                 gpsId: data.gpsId ?? null,
                 majorMoveId: data.majorMoveId ?? null,
                 collectionId: data.collectionId ?? null,
+                date: typeof data.date === 'string' ? data.date : null,
+                dayOrder: typeof data.dayOrder === 'number' ? data.dayOrder : null,
                 createdAt: toISO(data.createdAt),
                 updatedAt: toISO(data.updatedAt),
                 completedAt: data.completedAt ?? null,
@@ -55,6 +58,7 @@ async function handlePost(userId: string, req: NextApiRequest, res: NextApiRespo
 
     const today = todayStr();
 
+    const repeat = task.repeat && TASK_REPEAT_VALUES.includes(task.repeat) ? task.repeat : task.isDaily ? 'daily' : null;
     const isNumeric = task.isNumeric ?? false;
     const targetCount = isNumeric ? (task.targetCount ?? null) : null;
 
@@ -64,14 +68,16 @@ async function handlePost(userId: string, req: NextApiRequest, res: NextApiRespo
         order,
         totalFocusedTime: 0,
         isArchived: false,
-        isDaily: task.isDaily ?? false,
-        lastResetDate: task.isDaily ? today : '',
+        isDaily: repeat !== null,
+        repeat,
+        lastResetDate: repeat !== null ? today : '',
         isNumeric,
         targetCount,
         remainingCount: isNumeric ? targetCount : null,
         gpsId: task.gpsId ?? null,
         majorMoveId: task.majorMoveId ?? null,
         collectionId: task.collectionId ?? null,
+        date: task.date && TASK_DATE_PATTERN.test(task.date) ? task.date : null,
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
     });

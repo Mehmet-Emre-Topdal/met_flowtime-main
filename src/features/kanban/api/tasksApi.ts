@@ -68,6 +68,10 @@ export const tasksApi = baseApi.injectEndpoints({
                             if (updates.isDaily !== undefined) {
                                 task.isDaily = updates.isDaily;
                             }
+                            if (updates.repeat !== undefined) {
+                                task.repeat = updates.repeat;
+                                task.isDaily = updates.repeat !== null;
+                            }
                             if (updates.isNumeric !== undefined) {
                                 task.isNumeric = updates.isNumeric;
                             }
@@ -79,6 +83,9 @@ export const tasksApi = baseApi.injectEndpoints({
                             }
                             if (updates.collectionId !== undefined) {
                                 task.collectionId = updates.collectionId;
+                            }
+                            if (updates.date !== undefined) {
+                                task.date = updates.date;
                             }
                         }
                     })
@@ -148,6 +155,69 @@ export const tasksApi = baseApi.injectEndpoints({
             invalidatesTags: ["Task"],
         }),
 
+        updateTaskDates: builder.mutation<{ success: boolean }, { changes: { taskId: string; date: string | null; dayOrder?: number | null }[] }>({
+            async queryFn({ changes }, _api, _extraOptions, baseQuery) {
+                const results = await Promise.all(
+                    changes.map(({ taskId, date, dayOrder }) => baseQuery({ url: `tasks/${taskId}`, method: 'PUT', body: dayOrder === undefined ? { date } : { date, dayOrder } }))
+                );
+                const failedResult = results.find((result) => result.error);
+                if (failedResult?.error) return { error: failedResult.error };
+                return { data: { success: true } };
+            },
+            async onQueryStarted({ changes }, { dispatch, queryFulfilled, getState }) {
+                const state = getState() as { auth?: { user?: { uid?: string } } };
+                const userId = state.auth?.user?.uid;
+                if (!userId) return;
+
+                const changeByTaskId = new Map(changes.map((change) => [change.taskId, change]));
+                const patchResult = dispatch(
+                    tasksApi.util.updateQueryData("getTasks", userId, (draft) => {
+                        draft.forEach((task) => {
+                            const change = changeByTaskId.get(task.id);
+                            if (!change) return;
+                            task.date = change.date;
+                            if (change.dayOrder !== undefined) task.dayOrder = change.dayOrder;
+                        });
+                    })
+                );
+                try {
+                    await queryFulfilled;
+                } catch {
+                    patchResult.undo();
+                }
+            },
+            invalidatesTags: ["Task"],
+        }),
+
+        archiveTasks: builder.mutation<{ success: boolean }, { taskIds: string[] }>({
+            async queryFn({ taskIds }, _api, _extraOptions, baseQuery) {
+                const results = await Promise.all(
+                    taskIds.map((taskId) => baseQuery({ url: `tasks/${taskId}/archive`, method: 'POST' }))
+                );
+                const failedResult = results.find((result) => result.error);
+                if (failedResult?.error) return { error: failedResult.error };
+                return { data: { success: true } };
+            },
+            async onQueryStarted({ taskIds }, { dispatch, queryFulfilled, getState }) {
+                const state = getState() as { auth?: { user?: { uid?: string } } };
+                const userId = state.auth?.user?.uid;
+                if (!userId) return;
+
+                const archivedIds = new Set(taskIds);
+                const patchResult = dispatch(
+                    tasksApi.util.updateQueryData("getTasks", userId, (draft) =>
+                        draft.filter(t => !archivedIds.has(t.id))
+                    )
+                );
+                try {
+                    await queryFulfilled;
+                } catch {
+                    patchResult.undo();
+                }
+            },
+            invalidatesTags: ["Task"],
+        }),
+
         updateTaskFocusTime: builder.mutation<{ success: boolean }, { taskId: string; additionalMinutes: number }>({
             query: ({ taskId, additionalMinutes }) => ({
                 url: `tasks/${taskId}`,
@@ -185,4 +255,6 @@ export const {
     useUpdateTaskFocusTimeMutation,
     useDeleteTaskMutation,
     useResetDailyTasksMutation,
+    useArchiveTasksMutation,
+    useUpdateTaskDatesMutation,
 } = tasksApi;

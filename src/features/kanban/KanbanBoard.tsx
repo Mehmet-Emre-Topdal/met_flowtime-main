@@ -1,15 +1,17 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import Link from 'next/link';
 import { tasksApi } from './api/tasksApi';
 import { Button } from 'primereact/button';
 import { ConfirmDialog } from 'primereact/confirmdialog';
-import { TaskDto, TaskStatus } from '@/types/task';
+import { DONE_STATUS, TaskDto, TaskStatus } from '@/types/task';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from 'primereact/checkbox';
 import {
     DndContext,
     KeyboardSensor,
-    PointerSensor,
+    MouseSensor,
+    TouchSensor,
     useSensor,
     useSensors,
     DragOverlay,
@@ -28,7 +30,10 @@ import SortableTaskCard from './components/SortableTaskCard';
 import DroppableColumn from './components/DroppableColumn';
 import CreateTaskDialog from './components/CreateTaskDialog';
 import EditTaskDialog from './components/EditTaskDialog';
+import BoardColumnsDialog from './components/BoardColumnsDialog';
+import MobileColumnTabs, { MOBILE_TAB_DROP_PREFIX } from './components/MobileColumnTabs';
 import { useTaskCRUD } from './hooks/useTaskCRUD';
+import { useBoardColumns } from './hooks/useBoardColumns';
 import { setSelectedTaskId } from './slices/taskSlice';
 import { useCollections } from '@/features/collections/hooks/useCollections';
 
@@ -55,21 +60,29 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
         handleEditTask,
         handleSaveEdit,
         handleArchiveTask,
+        handleClearColumn,
     } = useTaskCRUD();
 
-    const { selectedCollectionId, taskMatchesCollection } = useCollections();
+    const { selectedCollectionId, taskMatchesCollection, isTodayView } = useCollections();
+    const { columns: boardColumns, columnIds, columnIdOfTask } = useBoardColumns();
     const [hideCompleted, setHideCompleted] = useState(false);
+    const [showColumnsDialog, setShowColumnsDialog] = useState(false);
+    const [activeMobileColumnIndex, setActiveMobileColumnIndex] = useState(0);
+    const columnsScrollerRef = useRef<HTMLDivElement>(null);
     const [activeId, setActiveId] = useState<string | null>(null);
 
     const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
     );
+
+    const boardTasks = tasks.filter((t: TaskDto) => taskMatchesCollection(t, selectedCollectionId));
 
     const filteredTasks = tasks.filter((t: TaskDto) => {
         if (!taskMatchesCollection(t, selectedCollectionId)) return false;
         if (filterDaily && !t.isDaily) return false;
-        if (hideCompleted && t.status === 'done') return false;
+        if (hideCompleted && t.status === DONE_STATUS) return false;
         return true;
     });
 
@@ -87,20 +100,22 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
         const activeTask = tasks.find((t: TaskDto) => t.id === taskId);
         if (!activeTask) return;
 
-        // Determine destination status
         let newStatus: TaskStatus | null = null;
-        if (['todo', 'inprogress', 'done'].includes(overId)) {
-            newStatus = overId as TaskStatus;
+        const droppedOnMobileTab = overId.startsWith(MOBILE_TAB_DROP_PREFIX);
+        if (droppedOnMobileTab) {
+            newStatus = overId.slice(MOBILE_TAB_DROP_PREFIX.length);
+        } else if (columnIds.has(overId)) {
+            newStatus = overId;
         } else {
             const overTask = tasks.find((t: TaskDto) => t.id === overId);
-            if (overTask) newStatus = overTask.status;
+            if (overTask) newStatus = columnIdOfTask(overTask);
         }
 
         if (!newStatus) return;
 
-        const isSameColumn = activeTask.status === newStatus;
+        const isSameColumn = columnIdOfTask(activeTask) === newStatus;
         const columnTasks = tasks
-            .filter((t: TaskDto) => t.status === newStatus && !t.isArchived)
+            .filter((t: TaskDto) => columnIdOfTask(t) === newStatus && !t.isArchived)
             .sort((a: TaskDto, b: TaskDto) => a.order - b.order);
 
         if (isSameColumn) {
@@ -152,8 +167,8 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
             }
         } else {
             // Moving to a different column
-            const overIndex = ['todo', 'inprogress', 'done'].includes(overId)
-                ? columnTasks.length // dropped on column header/empty space
+            const overIndex = columnIds.has(overId) || droppedOnMobileTab
+                ? columnTasks.length
                 : columnTasks.findIndex((t: TaskDto) => t.id === overId);
 
             let newOrder: number;
@@ -198,11 +213,23 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
         }
     };
 
-    const columns: { label: string; status: TaskStatus }[] = [
-        { label: t("tasks.toDoShort"), status: 'todo' },
-        { label: t("tasks.inProgressShort"), status: 'inprogress' },
-        ...(hideCompleted ? [] : [{ label: t("tasks.doneShort"), status: 'done' as TaskStatus }]),
-    ];
+    const columns = hideCompleted
+        ? boardColumns.filter((column) => column.id !== DONE_STATUS)
+        : boardColumns;
+
+    const scrollToMobileColumn = (index: number) => {
+        const scroller = columnsScrollerRef.current;
+        setActiveMobileColumnIndex(index);
+        if (!scroller) return;
+        scroller.scrollTo({ left: index * scroller.clientWidth, behavior: 'smooth' });
+    };
+
+    const handleColumnsScroll = () => {
+        const scroller = columnsScrollerRef.current;
+        if (!scroller || scroller.clientWidth === 0) return;
+        const visibleIndex = Math.round(scroller.scrollLeft / scroller.clientWidth);
+        if (visibleIndex !== activeMobileColumnIndex) setActiveMobileColumnIndex(visibleIndex);
+    };
 
     if (isLoading) {
         return (
@@ -218,8 +245,8 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
         <div className="flex flex-col gap-6 w-full overflow-hidden">
             <ConfirmDialog />
 
-            <header className="flex justify-between items-center p-4 sm:p-5 rounded-xl border border-[#ededf2] bg-[#ffffff] gap-2">
-                <div className="flex flex-col gap-0.5 min-w-0">
+            <header className="flex justify-end sm:justify-between items-center p-4 sm:p-5 rounded-xl border border-[#ededf2] bg-[#ffffff] gap-2">
+                <div className="hidden sm:flex flex-col gap-0.5 min-w-0">
                     <h3 className="text-sm sm:text-base font-semibold text-[#1d1d22] truncate">{t("tasks.boardView")}</h3>
                 </div>
                 <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -234,6 +261,15 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
                             {t("tasks.hideDoneTasks")}
                         </label>
                     </div>
+                    {!isTodayView && (
+                        <Button
+                            label={t("board.editColumns")}
+                            icon="pi pi-sliders-h"
+                            onClick={() => setShowColumnsDialog(true)}
+                            className="secondary-soft-button p-button-sm px-3 py-2 text-xs"
+                            pt={{ label: { className: 'hidden sm:inline' } }}
+                        />
+                    )}
                     <Button
                         label={t("tasks.newTask")}
                         icon="pi pi-plus"
@@ -243,6 +279,16 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
                 </div>
             </header>
 
+            {isTodayView && boardTasks.length === 0 && (
+                <div className="flex items-center gap-3 flex-wrap px-4 py-3 rounded-xl border border-[#f0e2c8] bg-[#fdf8ef] text-[13px] text-[#8a5a19]">
+                    <i className="pi pi-sun text-sm" />
+                    <span className="flex-1 min-w-[200px]">{t("board.todayEmpty")}</span>
+                    <Link href="/plan" className="px-3 py-1.5 rounded-lg border border-[#e3c793] bg-[#ffffff] font-semibold text-[#8a5a19] no-underline hover:bg-[#fbf1de]">
+                        {t("board.openPlan")}
+                    </Link>
+                </div>
+            )}
+
             <DndContext
                 sensors={sensors}
                 collisionDetection={rectIntersection}
@@ -250,18 +296,36 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
                 onDragEnd={handleDragEnd}
                 modifiers={[restrictToWindowEdges, snapCenterToCursor]}
             >
-                <div className={`grid grid-cols-1 ${hideCompleted ? 'md:grid-cols-2' : 'md:grid-cols-3'} gap-4 overflow-hidden`}>
+                <MobileColumnTabs
+                    tabs={columns.map((column) => ({
+                        id: column.id,
+                        label: column.label,
+                        color: column.color,
+                        count: filteredTasks.filter((t: TaskDto) => columnIdOfTask(t) === column.id).length,
+                    }))}
+                    activeIndex={Math.min(activeMobileColumnIndex, columns.length - 1)}
+                    onSelect={scrollToMobileColumn}
+                />
+                <div
+                    ref={columnsScrollerRef}
+                    onScroll={handleColumnsScroll}
+                    className="kanban-columns"
+                    style={{ '--kanban-column-count': columns.length } as React.CSSProperties}
+                >
                     {columns.map((col) => {
-                        const colTasks = filteredTasks.filter((t: TaskDto) => t.status === col.status);
+                        const colTasks = filteredTasks.filter((t: TaskDto) => columnIdOfTask(t) === col.id);
                         return (
                             <DroppableColumn
-                                key={col.status}
-                                status={col.status}
+                                key={col.id}
+                                status={col.id}
                                 label={col.label}
+                                color={col.color}
                                 count={colTasks.length}
+                                clearLabel={t("board.clearColumn")}
+                                onClear={() => handleClearColumn(col.label, colTasks)}
                             >
                                 <SortableContext
-                                    id={col.status}
+                                    id={col.id}
                                     items={colTasks.map((t: TaskDto) => t.id)}
                                     strategy={verticalListSortingStrategy}
                                 >
@@ -306,14 +370,19 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
                             <h5 className="text-[#1d1d22] text-sm leading-tight font-medium">
                                 {activeTask.title}
                             </h5>
-                            <div className="flex items-center gap-1.5 text-[10px] text-[#6b6b75] mt-2">
-                                <i className="pi pi-clock text-[9px]" />
-                                <span>{activeTask.totalFocusedTime} {t("tasks.focused")}</span>
-                            </div>
                         </div>
                     ) : null}
                 </DragOverlay>
             </DndContext>
+
+            {showColumnsDialog && (
+                <BoardColumnsDialog
+                    visible={showColumnsDialog}
+                    onHide={() => setShowColumnsDialog(false)}
+                    boardTasks={boardTasks}
+                    columnIdOfTask={columnIdOfTask}
+                />
+            )}
 
             <CreateTaskDialog
                 visible={showCreateDialog}

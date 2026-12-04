@@ -5,6 +5,7 @@ import { TaskDto } from '@/types/task';
 import { Button } from 'primereact/button';
 import NumericCounter from '@/features/kanban/components/NumericCounter';
 import { LinkifiedText } from '@/components/LinkifiedText';
+import { useBoardColumns } from '@/features/kanban/hooks/useBoardColumns';
 
 interface GpsDetailProps {
     gps: GpsDto;
@@ -15,14 +16,9 @@ interface GpsDetailProps {
     onFocusMove?: (taskId: string) => void;
 }
 
-const statusLabelKey: Record<string, string> = {
-    todo: 'tasks.toDoShort',
-    inprogress: 'tasks.inProgressShort',
-    done: 'tasks.doneShort',
-};
-
 const GpsDetail = ({ gps, tasks, onEdit, onDelete, focusedTaskId, onFocusMove }: GpsDetailProps) => {
     const { t } = useTranslation();
+    const { columnIdOfTask, findColumn } = useBoardColumns(false);
 
     return (
         <div className="flex flex-col gap-4 w-full pb-10">
@@ -104,7 +100,7 @@ const GpsDetail = ({ gps, tasks, onEdit, onDelete, focusedTaskId, onFocusMove }:
                                     )}
                                     {task && (
                                         <span className="text-[10.5px] text-[#9494a0] font-semibold bg-[#f0f0f4] rounded-md px-2 py-0.5 shrink-0">
-                                            {t(statusLabelKey[task.status] ?? 'tasks.toDoShort')}
+                                            {findColumn(columnIdOfTask(task)).label}
                                         </span>
                                     )}
                                 </div>

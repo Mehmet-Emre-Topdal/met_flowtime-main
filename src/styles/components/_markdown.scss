@@ -1,0 +1,137 @@
+.markdown-body {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #1d1d22;
+  word-break: break-word;
+
+  > *:first-child { margin-top: 0; }
+  > *:last-child { margin-bottom: 0; }
+
+  h1, h2, h3, h4 {
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 1.1em 0 0.5em;
+  }
+  h1 { font-size: 1.35em; }
+  h2 { font-size: 1.2em; }
+  h3 { font-size: 1.05em; }
+  h4 { font-size: 1em; }
+
+  p { margin: 0 0 0.75em; }
+
+  ul, ol {
+    margin: 0 0 0.75em;
+    padding-left: 1.4em;
+  }
+  ul { list-style: disc; }
+  ol { list-style: decimal; }
+  li { margin: 0.2em 0; }
+  li.task-list-item {
+    list-style: none;
+    margin-left: -1.4em;
+  }
+  li.task-list-item input[type="checkbox"] {
+    margin-right: 0.5em;
+    accent-color: #7c6cd4;
+    vertical-align: middle;
+  }
+
+  a {
+    color: #7c6cd4;
+    text-decoration: underline;
+    &:hover { color: #6b59c9; }
+  }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88em;
+    background: #f0f0f4;
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+  }
+  pre {
+    background: #f4f4f7;
+    border: 1px solid #ededf2;
+    border-radius: 8px;
+    padding: 0.75em 1em;
+    overflow-x: auto;
+    margin: 0 0 0.75em;
+    code { background: none; padding: 0; }
+  }
+
+  blockquote {
+    border-left: 3px solid #e2ddf6;
+    padding-left: 0.9em;
+    color: #6b6b75;
+    margin: 0 0 0.75em;
+  }
+
+  hr {
+    border: none;
+    border-top: 1px solid #ededf2;
+    margin: 1em 0;
+  }
+
+  table {
+    border-collapse: collapse;
+    margin: 0 0 0.75em;
+    font-size: 0.92em;
+  }
+  th, td {
+    border: 1px solid #ededf2;
+    padding: 0.35em 0.7em;
+  }
+  th { background: #f4f4f7; font-weight: 600; }
+}
+
+.rich-editor__content {
+  outline: none;
+  min-height: 100%;
+
+  p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: #a0a0aa;
+    pointer-events: none;
+  }
+
+  ul[data-type="taskList"] {
+    list-style: none;
+    padding-left: 0;
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5em;
+      margin: 0.2em 0;
+
+      > label {
+        flex: none;
+        margin-top: 0.2em;
+        user-select: none;
+
+        input[type="checkbox"] {
+          accent-color: #7c6cd4;
+          width: 14px;
+          height: 14px;
+          cursor: pointer;
+        }
+      }
+
+      > div {
+        flex: 1;
+        min-width: 0;
+      }
+
+      &[data-checked="true"] > div {
+        color: #9aa0a6;
+        text-decoration: line-through;
+      }
+    }
+  }
+
+  a {
+    cursor: text;
+  }
+}

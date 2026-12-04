@@ -24,6 +24,7 @@ async function handleGet(userId: string, res: NextApiResponse) {
             name: data.name,
             color: data.color,
             order: data.order,
+            boardColumns: Array.isArray(data.boardColumns) ? data.boardColumns : null,
             createdAt: toISO(data.createdAt),
             updatedAt: toISO(data.updatedAt),
         };

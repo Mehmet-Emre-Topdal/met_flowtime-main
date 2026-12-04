@@ -2,12 +2,14 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyToken } from '@/lib/api-auth';
 import { FieldValue } from 'firebase-admin/firestore';
-import type { TaskStatus } from '@/types/task';
+import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, type TaskRepeat, type TaskStatus } from '@/types/task';
+import { todayStr } from '@/utils/dateHelpers';
 
 interface TaskUpdateBody {
     title?: string;
     description?: string;
     isDaily?: boolean;
+    repeat?: TaskRepeat | null;
     status?: TaskStatus;
     additionalMinutes?: number;
     order?: number;
@@ -15,6 +17,8 @@ interface TaskUpdateBody {
     targetCount?: number | null;
     remainingCount?: number | null;
     collectionId?: string | null;
+    date?: string | null;
+    dayOrder?: number | null;
 }
 
 async function handlePut(userId: string, taskId: string, req: NextApiRequest, res: NextApiResponse) {
@@ -31,11 +35,32 @@ async function handlePut(userId: string, taskId: string, req: NextApiRequest, re
     if (body.title !== undefined) updates.title = body.title;
     if (body.description !== undefined) updates.description = body.description;
     if (body.isDaily !== undefined) updates.isDaily = body.isDaily;
+    if (body.repeat !== undefined) {
+        if (body.repeat !== null && !TASK_REPEAT_VALUES.includes(body.repeat)) {
+            return res.status(400).json({ error: 'invalid repeat' });
+        }
+        const wasRepeating = snap.data()?.isDaily === true;
+        updates.repeat = body.repeat;
+        updates.isDaily = body.repeat !== null;
+        if (body.repeat !== null && !wasRepeating) updates.lastResetDate = todayStr();
+    }
     if (body.order !== undefined) updates.order = body.order;
     if (body.isNumeric !== undefined) updates.isNumeric = body.isNumeric;
     if (body.targetCount !== undefined) updates.targetCount = body.targetCount;
     if (body.remainingCount !== undefined) updates.remainingCount = body.remainingCount;
     if (body.collectionId !== undefined) updates.collectionId = body.collectionId;
+    if (body.date !== undefined) {
+        if (body.date !== null && !TASK_DATE_PATTERN.test(body.date)) {
+            return res.status(400).json({ error: 'invalid date' });
+        }
+        updates.date = body.date;
+    }
+    if (body.dayOrder !== undefined) {
+        if (body.dayOrder !== null && !Number.isFinite(body.dayOrder)) {
+            return res.status(400).json({ error: 'invalid dayOrder' });
+        }
+        updates.dayOrder = body.dayOrder;
+    }
 
     if (body.status !== undefined) {
         updates.status = body.status;

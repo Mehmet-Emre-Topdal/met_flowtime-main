@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { useAppSelector, useAppDispatch } from '@/hooks/storeHooks';
 import { useGetCollectionsQuery } from '../api/collectionsApi';
-import { setSelectedCollectionId } from '../slices/collectionSlice';
+import { setSelectedCollectionId, TODAY_VIEW_ID } from '../slices/collectionSlice';
+import { isTaskInToday } from '@/features/kanban/utils/taskSchedule';
+import { todayStr } from '@/utils/dateHelpers';
 import { TaskDto } from '@/types/task';
 
 export function useCollections() {
@@ -13,8 +15,10 @@ export function useCollections() {
 
     const defaultCollectionId = collections[0]?.id ?? null;
 
+    const isTodayView = selectedCollectionId === TODAY_VIEW_ID;
+
     useEffect(() => {
-        if (collections.length === 0) return;
+        if (collections.length === 0 || selectedCollectionId === TODAY_VIEW_ID) return;
         const isValidSelection = selectedCollectionId && collections.some(c => c.id === selectedCollectionId);
         if (!isValidSelection) {
             dispatch(setSelectedCollectionId(collections[0].id));
@@ -24,6 +28,7 @@ export function useCollections() {
     const selectedCollection = collections.find(c => c.id === selectedCollectionId) ?? null;
 
     const taskMatchesCollection = (task: TaskDto, collectionId: string | null): boolean => {
+        if (collectionId === TODAY_VIEW_ID) return isTaskInToday(task, todayStr());
         if (task.gpsId) return false;
         if (!collectionId) return task.collectionId == null;
         if (task.collectionId === collectionId) return true;
@@ -39,6 +44,7 @@ export function useCollections() {
         selectedCollectionId,
         selectedCollection,
         defaultCollectionId,
+        isTodayView,
         taskMatchesCollection,
         countTasksInCollection,
     };

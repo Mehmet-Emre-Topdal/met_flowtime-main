@@ -7,16 +7,20 @@ import {
     useUpdateTaskMutation,
     useUpdateTaskStatusMutation,
     useArchiveTaskMutation,
+    useArchiveTasksMutation,
 } from '../api/tasksApi';
 import { useAppSelector, useAppDispatch } from '@/hooks/storeHooks';
 import { setSelectedTaskId } from '../slices/taskSlice';
-import { TaskDto, TaskStatus } from '@/types/task';
+import { TODAY_VIEW_ID } from '@/features/collections/slices/collectionSlice';
+import { useCollections } from '@/features/collections/hooks/useCollections';
+import { todayStr } from '@/utils/dateHelpers';
+import { TaskDto, TaskRepeat, TaskStatus } from '@/types/task';
 
 export interface NewTask {
     title: string;
     description: string;
     status: TaskStatus;
-    isDaily: boolean;
+    repeat: TaskRepeat | null;
     isNumeric: boolean;
     targetCount: number | null;
 }
@@ -25,11 +29,13 @@ export interface EditingTask {
     id: string;
     title: string;
     description: string;
-    isDaily: boolean;
+    repeat: TaskRepeat | null;
     isNumeric: boolean;
     targetCount: number | null;
     remainingCount: number | null;
     collectionId: string | null;
+    totalFocusedTime: number;
+    date: string | null;
 }
 
 export function useTaskCRUD() {
@@ -38,15 +44,17 @@ export function useTaskCRUD() {
     const { user } = useAppSelector((state) => state.auth);
     const { selectedTaskId } = useAppSelector((state) => state.task);
     const selectedCollectionId = useAppSelector((state) => state.collection.selectedCollectionId);
+    const { defaultCollectionId } = useCollections();
 
     const { data: tasks = [], isLoading } = useGetTasksQuery(user?.uid || '', { skip: !user?.uid });
     const [createTask, { isLoading: isCreating }] = useCreateTaskMutation();
     const [updateTask, { isLoading: isSavingEdit }] = useUpdateTaskMutation();
     const [updateTaskStatus] = useUpdateTaskStatusMutation();
     const [archiveTask] = useArchiveTaskMutation();
+    const [archiveTasks] = useArchiveTasksMutation();
 
     const [showCreateDialog, setShowCreateDialog] = useState(false);
-    const [newTask, setNewTask] = useState<NewTask>({ title: '', description: '', status: 'todo', isDaily: false, isNumeric: false, targetCount: null });
+    const [newTask, setNewTask] = useState<NewTask>({ title: '', description: '', status: 'todo', repeat: null, isNumeric: false, targetCount: null });
     const [showEditDialog, setShowEditDialog] = useState(false);
     const [editingTask, setEditingTask] = useState<EditingTask | null>(null);
 
@@ -56,11 +64,13 @@ export function useTaskCRUD() {
             const targetCount = newTask.isNumeric ? (newTask.targetCount ?? 0) : null;
             await createTask({
                 userId: user.uid,
-                task: { ...newTask, targetCount, collectionId: selectedCollectionId },
+                task: selectedCollectionId === TODAY_VIEW_ID
+                    ? { ...newTask, targetCount, collectionId: defaultCollectionId, date: todayStr() }
+                    : { ...newTask, targetCount, collectionId: selectedCollectionId },
                 order: tasks.length,
             }).unwrap();
             setShowCreateDialog(false);
-            setNewTask({ title: '', description: '', status: 'todo', isDaily: false, isNumeric: false, targetCount: null });
+            setNewTask({ title: '', description: '', status: 'todo', repeat: null, isNumeric: false, targetCount: null });
         } catch (e) {
             console.error(e);
         }
@@ -71,11 +81,13 @@ export function useTaskCRUD() {
             id: task.id,
             title: task.title,
             description: task.description,
-            isDaily: task.isDaily,
+            repeat: task.repeat,
             isNumeric: task.isNumeric,
             targetCount: task.targetCount,
             remainingCount: task.remainingCount,
             collectionId: task.collectionId,
+            totalFocusedTime: task.totalFocusedTime,
+            date: task.date,
         });
         setShowEditDialog(true);
     };
@@ -91,7 +103,8 @@ export function useTaskCRUD() {
                 updates: {
                     title: editingTask.title,
                     description: editingTask.description,
-                    isDaily: editingTask.isDaily,
+                    repeat: editingTask.repeat,
+                    date: editingTask.date,
                     isNumeric,
                     targetCount,
                     remainingCount,
@@ -110,7 +123,7 @@ export function useTaskCRUD() {
             message: `"${task.title}" ${t("tasks.archiveConfirm")}`,
             header: t("tasks.archiveHeader"),
             icon: 'pi pi-exclamation-triangle',
-            acceptClassName: 'bg-red-500 text-white border-red-500 px-4 py-2 rounded-lg ml-2',
+            acceptClassName: 'confirm-danger-button px-4 py-2 rounded-lg ml-2',
             rejectClassName: 'border border-[#ededf2] text-[#9494a0] px-4 py-2 rounded-lg',
             acceptLabel: t("common.delete"),
             rejectLabel: t("common.cancel"),
@@ -127,7 +140,32 @@ export function useTaskCRUD() {
         });
     };
 
+    const handleClearColumn = (columnLabel: string, columnTasks: TaskDto[]) => {
+        if (columnTasks.length === 0) return;
+        confirmDialog({
+            message: t("board.clearColumnConfirm", { column: columnLabel, count: columnTasks.length }),
+            header: t("board.clearColumnHeader"),
+            icon: 'pi pi-exclamation-triangle',
+            acceptClassName: 'confirm-danger-button px-4 py-2 rounded-lg ml-2',
+            rejectClassName: 'border border-[#ededf2] text-[#9494a0] px-4 py-2 rounded-lg',
+            acceptLabel: t("board.clearColumnAccept"),
+            rejectLabel: t("common.cancel"),
+            accept: async () => {
+                const taskIds = columnTasks.map((task) => task.id);
+                try {
+                    await archiveTasks({ taskIds }).unwrap();
+                    if (selectedTaskId && taskIds.includes(selectedTaskId)) {
+                        dispatch(setSelectedTaskId(null));
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            },
+        });
+    };
+
     return {
+        handleClearColumn,
         user,
         tasks,
         isLoading,

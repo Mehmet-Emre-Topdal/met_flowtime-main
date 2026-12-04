@@ -1,5 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
+export const TODAY_VIEW_ID = '__today';
+
 interface CollectionState {
     selectedCollectionId: string | null;
     isCreateModalOpen: boolean;
@@ -7,7 +9,7 @@ interface CollectionState {
 }
 
 const initialState: CollectionState = {
-    selectedCollectionId: null,
+    selectedCollectionId: TODAY_VIEW_ID,
     isCreateModalOpen: false,
     editingCollectionId: null,
 };
@@ -32,7 +34,7 @@ const collectionSlice = createSlice({
             state.editingCollectionId = null;
         },
         resetCollection: (state) => {
-            state.selectedCollectionId = null;
+            state.selectedCollectionId = TODAY_VIEW_ID;
             state.isCreateModalOpen = false;
             state.editingCollectionId = null;
         },

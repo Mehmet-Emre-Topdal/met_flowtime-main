@@ -8,6 +8,10 @@ import { useAppSelector } from "@/hooks/storeHooks";
 import StickyNotes from "@/components/notes/StickyNotes";
 import CollectionSelector from "@/features/collections/components/CollectionSelector";
 import { useTranslation } from "react-i18next";
+import { useGetTasksQuery } from "@/features/kanban/api/tasksApi";
+import { isTaskInToday } from "@/features/kanban/utils/taskSchedule";
+import { todayStr } from "@/utils/dateHelpers";
+import { addDays, parseDateKey, toDateKey } from "@/features/plan/planDates";
 
 type DashboardLayout = "A" | "B";
 
@@ -35,6 +39,12 @@ export default function Home() {
     { label: t("views.board"), value: 'kanban', icon: 'pi pi-th-large' }
   ];
 
+  const { data: tasks = [] } = useGetTasksQuery(user?.uid || "", { skip: !user?.uid });
+  const todayKey = todayStr();
+  const tomorrowKey = toDateKey(addDays(parseDateKey(todayKey), 1));
+  const todayTaskCount = tasks.filter((task) => isTaskInToday(task, todayKey)).length;
+  const tomorrowTaskCount = tasks.filter((task) => task.date === tomorrowKey).length;
+
   const firstName = user?.displayName?.split(" ")[0] || user?.email?.split("@")[0] || "";
   const hour = new Date().getHours();
   const greetingKey = hour < 12 ? "goodMorning" : hour < 18 ? "goodAfternoon" : "goodEvening";
@@ -57,7 +67,11 @@ export default function Home() {
             <h1 className="dashboard-header__greeting">
               {t(`dashboard.${greetingKey}`, { name: firstName })}
             </h1>
-            <p className="dashboard-header__summary">{t("dashboard.summary")}</p>
+            <p className="dashboard-header__summary">
+              {todayTaskCount + tomorrowTaskCount > 0
+                ? t("dashboard.plannedSummary", { today: todayTaskCount, tomorrow: tomorrowTaskCount })
+                : t("dashboard.summary")}
+            </p>
           </div>
           <div className="dashboard-header__actions">
             <CollectionSelector />

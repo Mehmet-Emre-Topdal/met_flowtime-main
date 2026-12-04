@@ -174,3 +174,27 @@
 .p-knob svg {
     filter: drop-shadow(0 2px 4px rgba(124, 108, 212, 0.22));
 }
+.p-button.confirm-danger-button {
+    background: #ef4444 !important;
+    border-color: #ef4444 !important;
+    color: #ffffff !important;
+
+    &:hover {
+        background: #dc2626 !important;
+        border-color: #dc2626 !important;
+    }
+
+    &:focus {
+        box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(239, 68, 68, 0.4) !important;
+    }
+}
+
+.p-button.secondary-soft-button {
+    background: #f4f4f7 !important;
+    border: 1px solid #e2e2ea !important;
+    color: #46464f !important;
+
+    &:hover {
+        background: #ededf2 !important;
+    }
+}

@@ -118,7 +118,7 @@ const GpsView = () => {
             message: `"${selectedGps.title}" ${t("gps.deleteConfirm")}`,
             header: t("gps.deleteHeader"),
             icon: 'pi pi-exclamation-triangle',
-            acceptClassName: 'bg-red-500 text-white border-red-500 px-4 py-2 rounded-lg ml-2',
+            acceptClassName: 'confirm-danger-button px-4 py-2 rounded-lg ml-2',
             rejectClassName: 'border border-[#e2e2ea] text-[#6b6b75] px-4 py-2 rounded-lg',
             acceptLabel: t("common.delete"),
             rejectLabel: t("common.cancel"),
