@@ -42,8 +42,9 @@ export default function Home() {
   const { data: tasks = [] } = useGetTasksQuery(user?.uid || "", { skip: !user?.uid });
   const todayKey = todayStr();
   const tomorrowKey = toDateKey(addDays(parseDateKey(todayKey), 1));
-  const todayTaskCount = tasks.filter((task) => isTaskInToday(task, todayKey)).length;
-  const tomorrowTaskCount = tasks.filter((task) => task.date === tomorrowKey).length;
+  const plannableTasks = tasks.filter((task) => !task.gpsId);
+  const todayTaskCount = plannableTasks.filter((task) => isTaskInToday(task, todayKey)).length;
+  const tomorrowTaskCount = plannableTasks.filter((task) => task.date === tomorrowKey).length;
 
   const firstName = user?.displayName?.split(" ")[0] || user?.email?.split("@")[0] || "";
   const hour = new Date().getHours();

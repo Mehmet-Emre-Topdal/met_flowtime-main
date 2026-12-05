@@ -36,7 +36,10 @@ export const tasksApi = baseApi.injectEndpoints({
                         const task = draft.find(t => t.id === taskId);
                         if (task) {
                             task.remainingCount = remainingCount;
-                            if (status !== undefined) task.status = status;
+                            if (status !== undefined) {
+                                task.statusBeforeDone = status === 'done' && task.status !== 'done' ? task.status : null;
+                                task.status = status;
+                            }
                         }
                     })
                 );
@@ -244,6 +247,14 @@ export const tasksApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["Task"],
         }),
+
+        assignTaskCollections: builder.mutation<{ assignedCount: number }, string>({
+            query: () => ({
+                url: 'tasks/assign-collections',
+                method: 'POST',
+            }),
+            invalidatesTags: ["Task"],
+        }),
     }),
 });
 
@@ -257,6 +268,7 @@ export const {
     useUpdateTaskFocusTimeMutation,
     useDeleteTaskMutation,
     useResetDailyTasksMutation,
+    useAssignTaskCollectionsMutation,
     useArchiveTasksMutation,
     useUpdateTaskDatesMutation,
 } = tasksApi;

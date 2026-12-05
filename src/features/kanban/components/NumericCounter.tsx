@@ -23,7 +23,7 @@ const NumericCounter = ({ task }: NumericCounterProps) => {
         const status = isNowComplete && task.status !== 'done'
             ? 'done'
             : !isNowComplete && task.status === 'done'
-                ? 'todo'
+                ? task.statusBeforeDone ?? 'todo'
                 : undefined;
         updateTaskNumeric({ taskId: task.id, remainingCount: clamped, status });
     };

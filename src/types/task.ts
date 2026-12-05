@@ -13,6 +13,7 @@ export interface TaskDto {
     title: string;
     description: string;
     status: TaskStatus;
+    statusBeforeDone: TaskStatus | null;
     totalFocusedTime: number;
     order: number;
     isArchived: boolean;

@@ -44,7 +44,6 @@ type CalendarView = 'week' | 'month';
 const POOL_DROP_ID = 'pool';
 const DAY_DROP_PREFIX = 'day:';
 const ALL_COLLECTIONS = 'all';
-const GPS_COLOR = '#2f9183';
 const MONTH_CELL_TASK_LIMIT = 3;
 
 const compareByDayOrder = (a: TaskDto, b: TaskDto) =>
@@ -58,7 +57,7 @@ const preferTaskInsertionCollision: CollisionDetection = (args) => {
 
 const PlanView = () => {
     const {
-        tasks,
+        tasks: allTasks,
         isLoading,
         isSavingEdit,
         showEditDialog, setShowEditDialog,
@@ -69,7 +68,8 @@ const PlanView = () => {
         updateTaskStatus,
     } = useTaskCRUD();
     const { t } = useTranslation();
-    const { collections, defaultCollectionId } = useCollections();
+    const { collections } = useCollections();
+    const tasks = useMemo(() => allTasks.filter((task) => !task.gpsId), [allTasks]);
     const [updateTaskDates] = useUpdateTaskDatesMutation();
 
     const todayKey = todayStr();
@@ -87,10 +87,8 @@ const PlanView = () => {
         useSensor(KeyboardSensor)
     );
 
-    const collectionIdOfTask = (task: TaskDto) => task.collectionId ?? (task.gpsId ? null : defaultCollectionId);
     const collectionInfo = (task: TaskDto) => {
-        if (task.gpsId && !task.collectionId) return { name: 'GPS', color: GPS_COLOR };
-        const collection = collections.find((item) => item.id === collectionIdOfTask(task));
+        const collection = collections.find((item) => item.id === task.collectionId);
         return { name: collection?.name ?? '', color: collection?.color ?? '#bcbcc6' };
     };
 
@@ -107,7 +105,7 @@ const PlanView = () => {
     }, [tasks]);
 
     const tasksOn = (dateKey: string) => tasksByDate.get(dateKey) ?? [];
-    const matchesPoolFilter = (task: TaskDto) => poolFilter === ALL_COLLECTIONS || collectionIdOfTask(task) === poolFilter;
+    const matchesPoolFilter = (task: TaskDto) => poolFilter === ALL_COLLECTIONS || task.collectionId === poolFilter;
     const datedTasks = tasks.filter((task) => !isRepeatingTask(task));
     const repeatingTasks = tasks.filter(isRepeatingTask);
     const repeatingTasksOn = (dateKey: string) =>

@@ -5,6 +5,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, type TaskDto, type TaskCreateInput } from '@/types/task';
 import { parseFirestoreTimestamp } from '@/lib/firestoreHelpers';
 import { todayStr } from '@/utils/dateHelpers';
+import { resolveTaskCollectionId } from '@/lib/taskCollections';
 
 const toISO = (val: Timestamp | string | undefined): string =>
     val ? parseFirestoreTimestamp(val).toISOString() : '';
@@ -25,6 +26,7 @@ async function handleGet(userId: string, res: NextApiResponse) {
                 title: data.title,
                 description: data.description,
                 status: data.status,
+                statusBeforeDone: typeof data.statusBeforeDone === 'string' ? data.statusBeforeDone : null,
                 totalFocusedTime: data.totalFocusedTime,
                 order: data.order,
                 isArchived: data.isArchived,
@@ -56,6 +58,12 @@ async function handlePost(userId: string, req: NextApiRequest, res: NextApiRespo
         return res.status(400).json({ error: 'title is required' });
     }
 
+    const isGpsTask = Boolean(task.gpsId);
+    const collectionId = isGpsTask ? null : await resolveTaskCollectionId(userId, task.collectionId);
+    if (!isGpsTask && !collectionId) {
+        return res.status(400).json({ error: 'collection is required' });
+    }
+
     const today = todayStr();
 
     const repeat = task.repeat && TASK_REPEAT_VALUES.includes(task.repeat) ? task.repeat : task.isDaily ? 'daily' : null;
@@ -76,7 +84,7 @@ async function handlePost(userId: string, req: NextApiRequest, res: NextApiRespo
         remainingCount: isNumeric ? targetCount : null,
         gpsId: task.gpsId ?? null,
         majorMoveId: task.majorMoveId ?? null,
-        collectionId: task.collectionId ?? null,
+        collectionId,
         date: task.date && TASK_DATE_PATTERN.test(task.date) ? task.date : null,
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),

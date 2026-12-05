@@ -4,6 +4,7 @@ import { verifyToken } from '@/lib/api-auth';
 import { FieldValue } from 'firebase-admin/firestore';
 import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, type TaskRepeat, type TaskStatus } from '@/types/task';
 import { todayStr } from '@/utils/dateHelpers';
+import { isUserCollection } from '@/lib/taskCollections';
 
 interface TaskUpdateBody {
     title?: string;
@@ -48,7 +49,12 @@ async function handlePut(userId: string, taskId: string, req: NextApiRequest, re
     if (body.isNumeric !== undefined) updates.isNumeric = body.isNumeric;
     if (body.targetCount !== undefined) updates.targetCount = body.targetCount;
     if (body.remainingCount !== undefined) updates.remainingCount = body.remainingCount;
-    if (body.collectionId !== undefined) updates.collectionId = body.collectionId;
+    if (body.collectionId !== undefined && !snap.data()?.gpsId) {
+        if (!body.collectionId || !(await isUserCollection(userId, body.collectionId))) {
+            return res.status(400).json({ error: 'collection is required' });
+        }
+        updates.collectionId = body.collectionId;
+    }
     if (body.date !== undefined) {
         if (body.date !== null && !TASK_DATE_PATTERN.test(body.date)) {
             return res.status(400).json({ error: 'invalid date' });
@@ -64,8 +70,11 @@ async function handlePut(userId: string, taskId: string, req: NextApiRequest, re
     }
 
     if (body.status !== undefined) {
+        const currentStatus = snap.data()?.status;
         updates.status = body.status;
         updates.completedAt = body.status === 'done' ? new Date().toISOString() : null;
+        if (body.status === 'done' && currentStatus !== 'done') updates.statusBeforeDone = currentStatus ?? null;
+        if (body.status !== 'done') updates.statusBeforeDone = null;
     }
 
     if (body.additionalMinutes !== undefined) {

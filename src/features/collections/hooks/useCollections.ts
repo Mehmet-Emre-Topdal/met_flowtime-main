@@ -28,11 +28,9 @@ export function useCollections() {
     const selectedCollection = collections.find(c => c.id === selectedCollectionId) ?? null;
 
     const taskMatchesCollection = (task: TaskDto, collectionId: string | null): boolean => {
-        if (collectionId === TODAY_VIEW_ID) return isTaskInToday(task, todayStr());
         if (task.gpsId) return false;
-        if (!collectionId) return task.collectionId == null;
-        if (task.collectionId === collectionId) return true;
-        return task.collectionId == null && collectionId === defaultCollectionId;
+        if (collectionId === TODAY_VIEW_ID) return isTaskInToday(task, todayStr());
+        return collectionId !== null && task.collectionId === collectionId;
     };
 
     const countTasksInCollection = (tasks: TaskDto[], collectionId: string): number =>
