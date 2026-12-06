@@ -73,7 +73,6 @@ const PlanView = () => {
     const [updateTaskDates] = useUpdateTaskDatesMutation();
 
     const todayKey = todayStr();
-    const tomorrowKey = toDateKey(addDays(parseDateKey(todayKey), 1));
     const [calendarView, setCalendarView] = useState<CalendarView>('week');
     const [cursorKey, setCursorKey] = useState(todayKey);
     const [poolFilter, setPoolFilter] = useState(ALL_COLLECTIONS);
@@ -113,7 +112,6 @@ const PlanView = () => {
     const lateTasks = datedTasks.filter((task) => task.date && task.date < todayKey && !isTaskDone(task) && matchesPoolFilter(task));
     const undatedTasks = datedTasks.filter((task) => !task.date && !isTaskDone(task) && matchesPoolFilter(task));
     const poolRepeatingTasks = repeatingTasks.filter(matchesPoolFilter);
-    const carryTasks = datedTasks.filter((task) => task.date && task.date <= todayKey && !isTaskDone(task));
 
     const cursor = parseDateKey(cursorKey);
     const weekStart = mondayOf(cursor);
@@ -146,13 +144,6 @@ const PlanView = () => {
             .map((item, index) => ({ item, index }))
             .filter(({ item, index }) => item.dayOrder !== index || item.date !== dateKey)
             .map(({ item, index }) => ({ taskId: item.id, date: dateKey, dayOrder: index }));
-        if (changes.length > 0) updateTaskDates({ changes });
-    };
-
-    const carryAllToTomorrow = () => {
-        const changes = carryTasks
-            .filter((task) => task.date !== tomorrowKey)
-            .map((task) => ({ taskId: task.id, date: tomorrowKey, dayOrder: null }));
         if (changes.length > 0) updateTaskDates({ changes });
     };
 
@@ -282,27 +273,6 @@ const PlanView = () => {
                     </div>
                 </div>
             </div>
-
-            {carryTasks.length > 0 && (
-                <div className="flex items-center gap-4 flex-wrap bg-[#fdf8ef] border border-[#f0e2c8] rounded-[14px] px-4 py-3 mb-4">
-                    <div className="flex-[1_1_320px] min-w-0">
-                        <div className="text-[13.5px] font-bold text-[#8a5a19]">
-                            Bugünden ve öncesinden kalan {carryTasks.length} görev var
-                        </div>
-                        <div className="text-[12.5px] text-[#8f7550] mt-[3px] leading-snug">
-                            {carryTasks.slice(0, 3).map((task) => task.title).join(', ')}
-                            {carryTasks.length > 3 ? ` ve ${carryTasks.length - 3} görev daha` : ''}
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={carryAllToTomorrow}
-                        className="px-3.5 py-2 rounded-[9px] border border-[#e3c793] bg-[#ffffff] text-[#8a5a19] text-[13px] font-semibold hover:bg-[#fbf1de]"
-                    >
-                        Hepsini yarına taşı
-                    </button>
-                </div>
-            )}
 
             <DndContext
                 sensors={sensors}
