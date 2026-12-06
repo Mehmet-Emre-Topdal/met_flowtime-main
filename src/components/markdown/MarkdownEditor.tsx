@@ -22,14 +22,13 @@ interface ToolbarButton {
     run: (editor: Editor) => void;
 }
 
-const promptForLink = (editor: Editor, promptText: string) => {
-    const previousUrl = editor.getAttributes('link').href as string | undefined;
-    const url = window.prompt(promptText, previousUrl ?? 'https://');
-    if (url === null) return;
-    if (url.trim() === '' || url.trim() === 'https://') {
+const toggleLink = (editor: Editor, promptText: string) => {
+    if (editor.isActive('link')) {
         editor.chain().focus().extendMarkRange('link').unsetLink().run();
         return;
     }
+    const url = window.prompt(promptText, 'https://');
+    if (url === null || url.trim() === '' || url.trim() === 'https://') return;
     editor.chain().focus().extendMarkRange('link').setLink({ href: url.trim() }).run();
 };
 
@@ -42,7 +41,7 @@ export default function MarkdownEditor({ value, onChange, minHeight = 260 }: Mar
         extensions: [
             StarterKit.configure({
                 heading: { levels: [1, 2, 3] },
-                link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
+                link: { openOnClick: true, autolink: true, defaultProtocol: 'https' },
             }),
             TaskList,
             TaskItem.configure({ nested: true }),
@@ -126,7 +125,7 @@ export default function MarkdownEditor({ value, onChange, minHeight = 260 }: Mar
             titleKey: 'markdown.link',
             content: <i className="pi pi-link text-xs" />,
             isActive: (e) => e.isActive('link'),
-            run: (e) => promptForLink(e, t('markdown.linkPrompt')),
+            run: (e) => toggleLink(e, t('markdown.linkPrompt')),
         },
     ];
 
