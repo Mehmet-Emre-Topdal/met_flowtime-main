@@ -69,7 +69,11 @@ const PlanView = () => {
     } = useTaskCRUD();
     const { t } = useTranslation();
     const { collections } = useCollections();
-    const tasks = useMemo(() => allTasks.filter((task) => !task.gpsId), [allTasks]);
+    const agendaCollections = useMemo(() => collections.filter((collection) => !collection.hiddenFromAgenda), [collections]);
+    const tasks = useMemo(() => {
+        const hiddenCollectionIds = new Set(collections.filter((collection) => collection.hiddenFromAgenda).map((collection) => collection.id));
+        return allTasks.filter((task) => !task.gpsId && !(task.collectionId && hiddenCollectionIds.has(task.collectionId)));
+    }, [allTasks, collections]);
     const [updateTaskDates] = useUpdateTaskDatesMutation();
 
     const todayKey = todayStr();
@@ -293,7 +297,7 @@ const PlanView = () => {
                                 <button type="button" onClick={() => setPoolFilter(ALL_COLLECTIONS)} className={chipClass(poolFilter === ALL_COLLECTIONS)}>
                                     Tümü
                                 </button>
-                                {collections.map((collection) => (
+                                {agendaCollections.map((collection) => (
                                     <button
                                         key={collection.id}
                                         type="button"

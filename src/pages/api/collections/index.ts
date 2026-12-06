@@ -25,6 +25,7 @@ async function handleGet(userId: string, res: NextApiResponse) {
             color: data.color,
             order: data.order,
             boardColumns: Array.isArray(data.boardColumns) ? data.boardColumns : null,
+            hiddenFromAgenda: data.hiddenFromAgenda === true,
             createdAt: toISO(data.createdAt),
             updatedAt: toISO(data.updatedAt),
         };

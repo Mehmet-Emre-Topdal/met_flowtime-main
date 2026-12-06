@@ -18,6 +18,10 @@ async function handlePut(userId: string, collectionId: string, req: NextApiReque
 
     if (body.name !== undefined) updates.name = body.name.trim();
     if (body.color !== undefined) updates.color = body.color;
+    if (body.hiddenFromAgenda !== undefined) {
+        if (typeof body.hiddenFromAgenda !== 'boolean') return res.status(400).json({ error: 'invalid hiddenFromAgenda' });
+        updates.hiddenFromAgenda = body.hiddenFromAgenda;
+    }
     if (body.boardColumns !== undefined) {
         const isValidColumns = Array.isArray(body.boardColumns) && body.boardColumns.length >= MIN_BOARD_COLUMNS && body.boardColumns.length <= MAX_BOARD_COLUMNS
             && body.boardColumns.every(column => typeof column.id === 'string' && column.id.length > 0 && typeof column.title === 'string' && typeof column.color === 'string');

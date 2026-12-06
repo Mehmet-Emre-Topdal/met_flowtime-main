@@ -21,11 +21,13 @@ const EditCollectionModal = () => {
 
     const [name, setName] = useState('');
     const [color, setColor] = useState(COLLECTION_PALETTE[0]);
+    const [showInAgenda, setShowInAgenda] = useState(true);
 
     useEffect(() => {
         if (collection) {
             setName(collection.name);
             setColor(collection.color);
+            setShowInAgenda(!collection.hiddenFromAgenda);
         }
     }, [collection]);
 
@@ -35,7 +37,7 @@ const EditCollectionModal = () => {
         const trimmed = name.trim();
         if (!trimmed || !editingCollectionId) return;
         try {
-            await updateCollection({ collectionId: editingCollectionId, updates: { name: trimmed, color } }).unwrap();
+            await updateCollection({ collectionId: editingCollectionId, updates: { name: trimmed, color, hiddenFromAgenda: !showInAgenda } }).unwrap();
             handleHide();
         } catch (e) {
             console.error(e);
@@ -76,6 +78,18 @@ const EditCollectionModal = () => {
                         ))}
                     </div>
                 </div>
+                <label className="flex items-center justify-between gap-4 cursor-pointer">
+                    <span className="flex flex-col gap-0.5">
+                        <span className="text-sm text-[#1d1d22] font-medium">{t("collections.showInAgenda")}</span>
+                        <span className="text-xs text-[#8a8a94]">{t("collections.showInAgendaHint")}</span>
+                    </span>
+                    <input
+                        type="checkbox"
+                        checked={showInAgenda}
+                        onChange={(e) => setShowInAgenda(e.target.checked)}
+                        className="w-5 h-5 accent-[#7c6cd4] cursor-pointer"
+                    />
+                </label>
                 <Button
                     label={t("common.save")}
                     loading={isLoading}

@@ -171,6 +171,8 @@
         "deleteConfirm": "koleksiyonu içindeki tüm görevlerle birlikte silinecek. Bu işlem geri alınamaz.",
         "editCollection": "Koleksiyonu Düzenle",
         "color": "Renk",
+        "showInAgenda": "Ajandada göster",
+        "showInAgendaHint": "Kapalıysa bu koleksiyonun görevleri Ajanda'da görünmez",
         "todayAll": "Bugün · tüm koleksiyonlar"
     },
     "gps": {
