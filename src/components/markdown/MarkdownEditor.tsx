@@ -154,7 +154,13 @@ export default function MarkdownEditor({ value, onChange, minHeight = 260 }: Mar
             <div
                 className="px-4 py-3 cursor-text overflow-y-auto max-h-[60vh]"
                 style={{ minHeight }}
-                onClick={(e) => { if (e.target === e.currentTarget && window.getSelection()?.isCollapsed !== false) editor?.commands.focus('end'); }}
+                onClick={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    const selection = window.getSelection();
+                    const hasSelectionInsideEditor = !!selection && !selection.isCollapsed
+                        && (e.currentTarget.contains(selection.anchorNode) || e.currentTarget.contains(selection.focusNode));
+                    if (!hasSelectionInsideEditor) editor?.commands.focus('end');
+                }}
             >
                 <EditorContent editor={editor} />
             </div>
