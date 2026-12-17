@@ -125,8 +125,14 @@ export async function listGps(userId: string): Promise<FlowtimeGps[]> {
 export async function resolveGpsId(userId: string, gpsTitleOrId: string): Promise<string> {
     const gpsList = await listGps(userId);
     const wanted = normalizeName(gpsTitleOrId);
-    const exactMatch = gpsList.find((gps) => gps.id === gpsTitleOrId || normalizeName(gps.title) === wanted);
-    if (exactMatch) return exactMatch.id;
+    const idMatch = gpsList.find((gps) => gps.id === gpsTitleOrId);
+    if (idMatch) return idMatch.id;
+    const exactMatches = gpsList.filter((gps) => normalizeName(gps.title) === wanted);
+    if (exactMatches.length === 1) return exactMatches[0].id;
+    if (exactMatches.length > 1) {
+        const choices = exactMatches.map((gps) => `${gps.id} (${gps.status})`).join(', ');
+        throw new FlowtimeToolError(`"${gpsTitleOrId}" adında birden çok GPS var; id ile belirtin: ${choices}`);
+    }
     const partialMatches = gpsList.filter((gps) => normalizeName(gps.title).includes(wanted));
     if (partialMatches.length === 1) return partialMatches[0].id;
     const available = gpsList.map((gps) => gps.title).join(', ') || 'hiç GPS yok';
@@ -181,6 +187,11 @@ export async function updateGps(userId: string, gpsId: string, fields: GpsUpdate
     return readGpsForResponse(gpsId);
 }
 
+export interface GpsStepUpdateResult {
+    gps: FlowtimeGps;
+    note?: string;
+}
+
 async function changeGpsSteps(userId: string, gpsId: string, change: (moves: GpsMajorMove[]) => GpsMajorMove[]) {
     const gpsRef = adminDb.collection('gps').doc(gpsId);
     await adminDb.runTransaction(async (transaction) => {
@@ -202,11 +213,11 @@ export async function addGpsStep(userId: string, gpsId: string, step: GpsStepInp
 const findStepIndex = (moves: GpsMajorMove[], stepRef: string) => {
     const byId = moves.findIndex((move) => move.id === stepRef);
     if (byId >= 0) return byId;
-    const stepNumber = Number(stepRef);
-    if (Number.isInteger(stepNumber) && stepNumber >= 1 && stepNumber <= moves.length) return stepNumber - 1;
     const wanted = normalizeName(stepRef);
     const exact = moves.findIndex((move) => normalizeName(move.title) === wanted);
     if (exact >= 0) return exact;
+    const stepNumber = Number(stepRef);
+    if (Number.isInteger(stepNumber) && stepNumber >= 1 && stepNumber <= moves.length) return stepNumber - 1;
     const partial = moves.map((move, index) => ({ move, index })).filter(({ move }) => normalizeName(move.title).includes(wanted));
     if (partial.length === 1) return partial[0].index;
     throw new FlowtimeToolError(`"${stepRef}" ile eşleşen tek bir adım yok. Adımlar: ${moves.map((move, index) => `${index + 1}. ${move.title}`).join(', ')}`);
@@ -229,9 +240,29 @@ const toMajorMoveUpdate = (move: GpsMajorMove, fields: GpsStepUpdateFields): Gps
     return update;
 };
 
-export async function updateGpsStep(userId: string, gpsId: string, stepRef: string, fields: GpsStepUpdateFields): Promise<FlowtimeGps> {
-    return changeGpsSteps(userId, gpsId, (moves) => {
+const clampNote = (previous: GpsMajorMove, updated: GpsMajorMove, change: number | undefined) => {
+    if (change === undefined || updated.targetCount === null || updated.remainingCount === null) return undefined;
+    const startingRemaining = previous.isNumeric && previous.targetCount === updated.targetCount ? previous.remainingCount ?? updated.targetCount : updated.targetCount;
+    const requested = startingRemaining + change;
+    if (requested < 0) {
+        return `Kalan sayı 0'ın altına inemez. Kalan ${startingRemaining} idi, ${Math.abs(change)} azaltma istendi; kalan 0 yapıldı ve adım tamamlandı.`;
+    }
+    if (requested > updated.targetCount) {
+        return `Kalan sayı hedef adedi (${updated.targetCount}) geçemez; kalan ${updated.remainingCount} yapıldı. Daha fazlası için önce targetCount artırılmalı.`;
+    }
+    return undefined;
+};
+
+export async function updateGpsStep(userId: string, gpsId: string, stepRef: string, fields: GpsStepUpdateFields): Promise<GpsStepUpdateResult> {
+    let note: string | undefined;
+    const gps = await changeGpsSteps(userId, gpsId, (moves) => {
         const stepIndex = findStepIndex(moves, stepRef);
-        return moves.map((move, index) => (index === stepIndex ? applyMajorMoveUpdate(move, toMajorMoveUpdate(move, fields)) : move));
+        return moves.map((move, index) => {
+            if (index !== stepIndex) return move;
+            const updated = applyMajorMoveUpdate(move, toMajorMoveUpdate(move, fields));
+            note = clampNote(move, updated, fields.change);
+            return updated;
+        });
     });
+    return note ? { gps, note } : { gps };
 }

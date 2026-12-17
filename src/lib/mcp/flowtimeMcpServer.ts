@@ -348,7 +348,7 @@ export function createFlowtimeMcpServer(userId: string) {
         'update_gps_step',
         {
             title: 'GPS adımını güncelle',
-            description: 'Bir GPS adımını günceller: başlık, tamamlandı/geri al (done), sayaç hedefi (targetCount; null sayacı kaldırır, değişince kalan hedefe sıfırlanır) veya kalan sayıyı değiştirme (change). change uygulamadaki − ve + ile aynıdır: change=-1 bir adım yapıldı demektir (kalan 1 azalır). Kalan 0 ile hedef arasında tutulur, 0 olunca adım tamamlanır.',
+            description: 'Bir GPS adımını günceller: başlık, tamamlandı/geri al (done), sayaç hedefi (targetCount; null sayacı kaldırır, değişince kalan hedefe sıfırlanır) veya kalan sayıyı değiştirme (change). change uygulamadaki − ve + ile aynıdır: change=-1 bir adım yapıldı demektir (kalan 1 azalır). Kalan 0 ile hedef arasında tutulur, 0 olunca adım tamamlanır; sınıra takılırsa sonuçtaki note alanını kullanıcıya aynen ilet.',
             inputSchema: {
                 gps: gpsRefSchema,
                 step: z.string().min(1).describe('Adımın id değeri, sıra numarası (ör. "2") veya başlığı'),
