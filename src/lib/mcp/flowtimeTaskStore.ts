@@ -156,7 +156,9 @@ export async function listTasksByDay(userId: string, fromDate: string, toDate: s
         dateKeys.push(dateKey);
         if (dateKeys.length > MAX_RANGE_DAYS) throw new FlowtimeToolError(`En fazla ${MAX_RANGE_DAYS} günlük aralık istenebilir.`);
     }
-    const tasks = await listTasks(userId, { ...filter, includeDone: true });
+    const collectionIds = filter.collectionIds
+        ?? (await listCollections(userId)).filter((collection) => !collection.hiddenFromAgenda).map((collection) => collection.id);
+    const tasks = await listTasks(userId, { ...filter, collectionIds, includeDone: true });
     const todayKey = todayInUserTimeZone();
     return dateKeys.map((dateKey) => ({
         date: dateKey,

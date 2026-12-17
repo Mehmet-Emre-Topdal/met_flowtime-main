@@ -97,7 +97,7 @@ export function createFlowtimeMcpServer(userId: string) {
         'list_tasks_by_day',
         {
             title: 'Tarih aralığındaki görevler',
-            description: 'Bir tarih aralığındaki görevleri gün gün gruplanmış getirir (Ajanda gibi): o güne planlanmış görevler ve o gün tekrarlayan görevler. Tek gün için fromDate ile toDate aynı verilir. En fazla 62 gün.',
+            description: 'Bir tarih aralığındaki görevleri gün gün gruplanmış getirir (Ajanda gibi): o güne planlanmış görevler ve o gün tekrarlayan görevler. Tek gün için fromDate ile toDate aynı verilir. En fazla 62 gün. Koleksiyon verilmezse Ajanda\'da gizli koleksiyonlar dahil edilmez.',
             inputSchema: {
                 fromDate: z.union([z.literal('today'), dateKeySchema]).describe('Başlangıç: "today" veya YYYY-MM-DD'),
                 toDate: z.union([z.literal('today'), dateKeySchema]).describe('Bitiş (dahil): "today" veya YYYY-MM-DD'),
