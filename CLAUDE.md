@@ -63,9 +63,9 @@ Tüm veri çekme işlemleri — ister API route ister Client SDK olsun — RTK Q
 Detaylar için: [FIRESTORE_SCHEMA.md](./FIRESTORE_SCHEMA.md)
 
 - `users/{userId}` — Kullanıcı profili
-- `tasks/{taskId}` — Görevler (sayısal flag: isNumeric/targetCount/remainingCount, GPS bağlantısı: gpsId/majorMoveId)
+- `tasks/{taskId}` — Görevler (sayısal flag: isNumeric/targetCount/remainingCount, eski GPS bağlantısı: gpsId/majorMoveId, artık kullanılmıyor)
 - `sessions/{sessionId}` — Odak oturumları (durationSeconds, breakDurationSeconds, taskId, userId)
-- `gps/{gpsId}` — GPS hedefleri (Goal/Plan/System; majorMoves görevlere bağlanır)
+- `gps/{gpsId}` — GPS hedefleri (Goal/Plan/System; majorMoves ilerlemesi GPS içinde tutulur, görev oluşturulmaz)
 
 ---
 
@@ -75,4 +75,4 @@ Detaylar için: [FIRESTORE_SCHEMA.md](./FIRESTORE_SCHEMA.md)
 |---|---|
 | `src/features/analytics/utils/analyticsCalculations.ts` | Frontend analitik hesaplamaları |
 | `src/features/gps/GpsView.tsx` | GPS hedef yönetimi (liste/oluştur/detay/düzenle) |
-| `src/pages/api/gps/` | GPS server-side API route'ları (major move → görev oluşturma) |
+| `src/pages/api/gps/` | GPS server-side API route'ları (ana hamle ilerlemesi GPS içinde) |

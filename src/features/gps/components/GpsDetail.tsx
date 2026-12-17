@@ -1,24 +1,68 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { GpsDto } from '@/types/gps';
-import { TaskDto } from '@/types/task';
+import { GpsDto, GpsMajorMove, GpsMajorMoveUpdate } from '@/types/gps';
 import { Button } from 'primereact/button';
-import NumericCounter from '@/features/kanban/components/NumericCounter';
 import { LinkifiedText } from '@/components/LinkifiedText';
-import { useBoardColumns } from '@/features/kanban/hooks/useBoardColumns';
 
 interface GpsDetailProps {
     gps: GpsDto;
-    tasks: TaskDto[];
     onEdit: () => void;
     onDelete: () => void;
-    focusedTaskId?: string | null;
-    onFocusMove?: (taskId: string) => void;
+    onUpdateMove: (moveId: string, updates: GpsMajorMoveUpdate) => void;
 }
 
-const GpsDetail = ({ gps, tasks, onEdit, onDelete, focusedTaskId, onFocusMove }: GpsDetailProps) => {
+interface MajorMoveCounterProps {
+    move: GpsMajorMove;
+    onChangeRemaining: (remainingChange: number) => void;
+}
+
+const MajorMoveCounter = ({ move, onChangeRemaining }: MajorMoveCounterProps) => {
     const { t } = useTranslation();
-    const { columnIdOfTask, findColumn } = useBoardColumns(false);
+    const target = move.targetCount ?? 0;
+    const remaining = move.remainingCount ?? target;
+    const progressPercent = target > 0 ? Math.round(((target - remaining) / target) * 100) : 0;
+
+    return (
+        <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="text-sm font-semibold text-[#1d1d22]" style={{ fontFamily: 'var(--font-mono)' }}>
+                    {remaining}
+                    <span className="text-[#b3b3bc] font-medium"> / {target}</span>
+                    <span className="text-[11px] text-[#aeaeb8] font-medium ml-1.5 lowercase">{t("tasks.remaining")}</span>
+                </div>
+                <div className="flex gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => onChangeRemaining(-1)}
+                        disabled={remaining <= 0}
+                        className="w-7 h-7 rounded-[8px] bg-[#7c6cd4] text-white text-lg leading-none flex items-center justify-center hover:brightness-95 transition-all disabled:opacity-40"
+                        aria-label="decrement remaining"
+                    >
+                        −
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => onChangeRemaining(1)}
+                        disabled={remaining >= target}
+                        className="w-7 h-7 rounded-[8px] border border-[#e6e6ec] bg-[#ffffff] text-[#5d5d68] text-lg leading-none flex items-center justify-center hover:bg-[#f4f4f7] transition-colors disabled:opacity-40"
+                        aria-label="increment remaining"
+                    >
+                        +
+                    </button>
+                </div>
+            </div>
+            <div className="h-1.5 bg-[#ededf2] rounded-full overflow-hidden">
+                <div
+                    className="h-full rounded-full transition-[width] duration-300"
+                    style={{ width: `${progressPercent}%`, background: move.isDone ? '#3f9d77' : '#7c6cd4' }}
+                />
+            </div>
+        </div>
+    );
+};
+
+const GpsDetail = ({ gps, onEdit, onDelete, onUpdateMove }: GpsDetailProps) => {
+    const { t } = useTranslation();
 
     return (
         <div className="flex flex-col gap-4 w-full pb-10">
@@ -76,42 +120,28 @@ const GpsDetail = ({ gps, tasks, onEdit, onDelete, focusedTaskId, onFocusMove }:
 
                 <div className="text-[11px] font-bold tracking-wider text-[#6789c0] mb-2.5">{t("gps.majorMoves").toUpperCase()}</div>
                 <div className="flex flex-col gap-2.5">
-                    {gps.majorMoves.map((move, index) => {
-                        const task = tasks.find(item => item.id === move.taskId);
-                        const isDone = task?.status === 'done';
-                        const isFocused = Boolean(task && task.id === focusedTaskId);
-                        const canFocus = Boolean(task && onFocusMove);
-                        return (
-                            <div
-                                key={move.id}
-                                onClick={() => { if (task && onFocusMove) onFocusMove(task.id); }}
-                                className={`border rounded-xl px-3.5 py-3 bg-[#ffffff] transition-all ${canFocus ? 'cursor-pointer' : ''} ${isFocused ? 'border-[#7c6cd4] ring-1 ring-[#7c6cd4]/30' : `border-[#e4ecf8] ${canFocus ? 'hover:border-[#cdbff2]' : ''}`}`}
-                            >
-                                <div className="flex items-center gap-2.5 flex-wrap">
-                                    <span className={`w-[22px] h-[22px] rounded-[7px] flex items-center justify-center text-xs font-bold shrink-0 ${isFocused ? 'bg-[#7c6cd4] text-white' : 'bg-[#ecf2fc] text-[#3f74c4]'}`} style={{ fontFamily: 'var(--font-mono)' }}>
-                                        {index + 1}
-                                    </span>
-                                    <span className={`text-sm flex-1 min-w-[120px] break-words ${isDone ? 'text-[#9aa0a6] line-through' : 'text-[#1d1d22]'}`}>{move.title}</span>
-                                    {isFocused && (
-                                        <span className="flex items-center gap-1 text-[10.5px] font-semibold text-[#7c6cd4] bg-[#7c6cd4]/[0.10] rounded-md px-2 py-0.5 shrink-0">
-                                            <i className="pi pi-bolt text-[9px]" />
-                                            {t("tasks.focusing")}
-                                        </span>
-                                    )}
-                                    {task && (
-                                        <span className="text-[10.5px] text-[#9494a0] font-semibold bg-[#f0f0f4] rounded-md px-2 py-0.5 shrink-0">
-                                            {findColumn(columnIdOfTask(task)).label}
-                                        </span>
-                                    )}
-                                </div>
-                                {task?.isNumeric && (
-                                    <div className="mt-3 pl-8">
-                                        <NumericCounter task={task} />
-                                    </div>
-                                )}
+                    {gps.majorMoves.map((move, index) => (
+                        <div key={move.id} className="border border-[#e4ecf8] rounded-xl px-3.5 py-3 bg-[#ffffff]">
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                                <button
+                                    type="button"
+                                    onClick={() => onUpdateMove(move.id, { isDone: !move.isDone })}
+                                    aria-pressed={move.isDone}
+                                    aria-label={move.isDone ? t("gps.markMoveNotDone") : t("gps.markMoveDone")}
+                                    className={`w-[22px] h-[22px] rounded-[7px] flex items-center justify-center text-xs font-bold shrink-0 transition-colors ${move.isDone ? 'bg-[#3f9d77] text-white' : 'bg-[#ecf2fc] text-[#3f74c4] hover:bg-[#dce8fa]'}`}
+                                    style={{ fontFamily: 'var(--font-mono)' }}
+                                >
+                                    {move.isDone ? <i className="pi pi-check text-[10px]" /> : index + 1}
+                                </button>
+                                <span className={`text-sm flex-1 min-w-[120px] break-words ${move.isDone ? 'text-[#9aa0a6] line-through' : 'text-[#1d1d22]'}`}>{move.title}</span>
                             </div>
-                        );
-                    })}
+                            {move.isNumeric && (
+                                <div className="mt-3 pl-8">
+                                    <MajorMoveCounter move={move} onChangeRemaining={(remainingChange) => onUpdateMove(move.id, { remainingChange })} />
+                                </div>
+                            )}
+                        </div>
+                    ))}
                 </div>
 
                 {gps.crystalBall.length > 0 && (

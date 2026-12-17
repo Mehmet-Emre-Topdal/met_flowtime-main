@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyToken } from '@/lib/api-auth';
 import { FieldValue } from 'firebase-admin/firestore';
-import type { GpsUpdateInput, GpsMajorMove } from '@/types/gps';
+import type { GpsUpdateInput } from '@/types/gps';
 
 async function handlePut(userId: string, gpsId: string, req: NextApiRequest, res: NextApiResponse) {
     const gpsRef = adminDb.collection('gps').doc(gpsId);
@@ -34,21 +34,7 @@ async function handleDelete(userId: string, gpsId: string, res: NextApiResponse)
         return res.status(404).json({ error: 'GPS not found' });
     }
 
-    const majorMoves = (snap.data()?.majorMoves ?? []) as GpsMajorMove[];
-    const batch = adminDb.batch();
-
-    majorMoves.forEach(move => {
-        if (move.taskId) {
-            batch.update(adminDb.collection('tasks').doc(move.taskId), {
-                gpsId: null,
-                majorMoveId: null,
-                updatedAt: FieldValue.serverTimestamp(),
-            });
-        }
-    });
-
-    batch.delete(gpsRef);
-    await batch.commit();
+    await gpsRef.delete();
 
     return res.status(200).json({ success: true });
 }

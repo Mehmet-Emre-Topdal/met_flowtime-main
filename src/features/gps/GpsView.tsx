@@ -1,12 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from 'primereact/button';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGpsCRUD } from './hooks/useGpsCRUD';
-import { useGetTasksQuery } from '@/features/kanban/api/tasksApi';
 import { useAppSelector } from '@/hooks/storeHooks';
-import { GpsCreateInput, GpsUpdateInput, GpsMajorMoveInput } from '@/types/gps';
+import { GpsCreateInput, GpsUpdateInput, GpsMajorMoveInput, GpsMajorMoveUpdate } from '@/types/gps';
 import GpsCard from './components/GpsCard';
 import GpsForm from './components/GpsForm';
 import GpsDetail from './components/GpsDetail';
@@ -16,7 +15,6 @@ type ViewMode = 'browse' | 'create' | 'edit';
 
 const GpsView = () => {
     const { t } = useTranslation();
-    const { user } = useAppSelector((state) => state.auth);
     const showGpsCounter = useAppSelector((state) => state.timer.config.showGpsCounter);
     const {
         gpsList,
@@ -31,36 +29,12 @@ const GpsView = () => {
         updateMajorMove,
         removeMajorMove,
     } = useGpsCRUD();
-    const { data: tasks = [] } = useGetTasksQuery(user?.uid || '', { skip: !user?.uid });
 
     const [mode, setMode] = useState<ViewMode>('browse');
     const [selectedGpsId, setSelectedGpsId] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (gpsList.length === 0) return;
-        const isValid = selectedGpsId && gpsList.some(gps => gps.id === selectedGpsId);
-        if (!isValid) setSelectedGpsId(gpsList[0].id);
-    }, [gpsList, selectedGpsId]);
-
-    const selectedGps = gpsList.find(gps => gps.id === selectedGpsId) ?? null;
-
-    const [focusedMoveTaskId, setFocusedMoveTaskId] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (!selectedGps) {
-            setFocusedMoveTaskId(null);
-            return;
-        }
-        const moveTaskIds = selectedGps.majorMoves.map(move => move.taskId);
-        setFocusedMoveTaskId(prev => {
-            if (prev && moveTaskIds.includes(prev)) return prev;
-            const activeMove = selectedGps.majorMoves.find(move => {
-                const task = tasks.find(item => item.id === move.taskId);
-                return task && task.status !== 'done';
-            });
-            return (activeMove ?? selectedGps.majorMoves[0])?.taskId ?? null;
-        });
-    }, [selectedGps, tasks]);
+    const selectedGps = gpsList.find(gps => gps.id === selectedGpsId) ?? gpsList[0] ?? null;
+    const activeGpsId = selectedGps?.id ?? null;
 
     const handleCreate = async (input: GpsCreateInput) => {
         try {
@@ -73,9 +47,9 @@ const GpsView = () => {
     };
 
     const handleEdit = async (updates: GpsUpdateInput) => {
-        if (!selectedGpsId) return;
+        if (!activeGpsId) return;
         try {
-            await updateGps({ gpsId: selectedGpsId, updates }).unwrap();
+            await updateGps({ gpsId: activeGpsId, updates }).unwrap();
             setMode('browse');
         } catch (e) {
             console.error(e);
@@ -83,30 +57,27 @@ const GpsView = () => {
     };
 
     const handleAddMove = async (move: GpsMajorMoveInput) => {
-        if (!selectedGpsId) return;
+        if (!activeGpsId) return;
         try {
-            await addMajorMove({ gpsId: selectedGpsId, move }).unwrap();
+            await addMajorMove({ gpsId: activeGpsId, move }).unwrap();
         } catch (e) {
             console.error(e);
         }
     };
 
-    const handleUpdateMove = async (
-        moveId: string,
-        updates: { title?: string; isNumeric?: boolean; targetCount?: number | null; remainingCount?: number | null }
-    ) => {
-        if (!selectedGpsId) return;
+    const handleUpdateMove = async (moveId: string, updates: GpsMajorMoveUpdate) => {
+        if (!activeGpsId) return;
         try {
-            await updateMajorMove({ gpsId: selectedGpsId, moveId, ...updates }).unwrap();
+            await updateMajorMove({ gpsId: activeGpsId, moveId, ...updates }).unwrap();
         } catch (e) {
             console.error(e);
         }
     };
 
     const handleRemoveMove = async (moveId: string) => {
-        if (!selectedGpsId) return;
+        if (!activeGpsId) return;
         try {
-            await removeMajorMove({ gpsId: selectedGpsId, moveId }).unwrap();
+            await removeMajorMove({ gpsId: activeGpsId, moveId }).unwrap();
         } catch (e) {
             console.error(e);
         }
@@ -167,7 +138,7 @@ const GpsView = () => {
                                 <div className="gps-sprint-list">
                                     {showGpsCounter && (
                                         <div className="gps-focus-panel">
-                                            <FlowtimeTimer variant="panel" compact independent taskId={focusedMoveTaskId} />
+                                            <FlowtimeTimer variant="panel" compact independent />
                                         </div>
                                     )}
                                     <span className="gps-sprint-list__label">{t("gps.sprints")}</span>
@@ -175,8 +146,7 @@ const GpsView = () => {
                                         <GpsCard
                                             key={gps.id}
                                             gps={gps}
-                                            tasks={tasks}
-                                            isActive={gps.id === selectedGpsId}
+                                            isActive={gps.id === activeGpsId}
                                             onClick={() => setSelectedGpsId(gps.id)}
                                         />
                                     ))}
@@ -185,11 +155,9 @@ const GpsView = () => {
                                     {selectedGps && (
                                         <GpsDetail
                                             gps={selectedGps}
-                                            tasks={tasks}
                                             onEdit={() => setMode('edit')}
                                             onDelete={handleDelete}
-                                            focusedTaskId={focusedMoveTaskId}
-                                            onFocusMove={setFocusedMoveTaskId}
+                                            onUpdateMove={handleUpdateMove}
                                         />
                                     )}
                                 </div>
@@ -214,7 +182,6 @@ const GpsView = () => {
                         <GpsForm
                             mode="edit"
                             initial={selectedGps}
-                            tasks={tasks}
                             submitting={isUpdating}
                             addingMove={isAddingMove}
                             onSubmitEdit={handleEdit}

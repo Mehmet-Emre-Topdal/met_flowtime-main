@@ -4,7 +4,10 @@ import { adminDb } from '@/lib/firebase-admin';
 import { verifyToken } from '@/lib/api-auth';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { parseFirestoreTimestamp } from '@/lib/firestoreHelpers';
-import type { GpsDto, GpsCreateInput, GpsMajorMove } from '@/types/gps';
+import { createMajorMove, normalizeMajorMove, type GpsDto, type GpsCreateInput } from '@/types/gps';
+import { parseMajorMoveInput } from '@/lib/gpsMoveRequests';
+
+const MAX_MAJOR_MOVES = 5;
 
 const toISO = (val: Timestamp | string | undefined): string =>
     val ? parseFirestoreTimestamp(val).toISOString() : '';
@@ -25,7 +28,7 @@ async function handleGet(userId: string, res: NextApiResponse) {
             status: data.status,
             goals: data.goals ?? [],
             antiGoals: data.antiGoals ?? [],
-            majorMoves: data.majorMoves ?? [],
+            majorMoves: Array.isArray(data.majorMoves) ? data.majorMoves.map(normalizeMajorMove) : [],
             crystalBall: data.crystalBall ?? [],
             system: data.system ?? { tracking: '', reminders: [], accountability: '' },
             createdAt: toISO(data.createdAt),
@@ -46,44 +49,14 @@ async function handlePost(userId: string, req: NextApiRequest, res: NextApiRespo
         return res.status(400).json({ error: 'at least one major move is required' });
     }
 
-    const tasksSnapshot = await adminDb
-        .collection('tasks')
-        .where('userId', '==', userId)
-        .get();
-    const baseOrder = tasksSnapshot.size;
-
     const gpsRef = adminDb.collection('gps').doc();
-    const batch = adminDb.batch();
+    const parsedMoves = input.majorMoves.map(parseMajorMoveInput);
+    if (parsedMoves.length > MAX_MAJOR_MOVES || parsedMoves.some((move) => move === null)) {
+        return res.status(400).json({ error: 'invalid major moves' });
+    }
+    const majorMoves = parsedMoves.flatMap((move) => (move ? [createMajorMove(randomUUID(), move)] : []));
 
-    const majorMoves: GpsMajorMove[] = input.majorMoves.map((move, index) => {
-        const moveId = randomUUID();
-        const taskRef = adminDb.collection('tasks').doc();
-        const isNumeric = move.isNumeric ?? false;
-        const targetCount = isNumeric ? (move.targetCount ?? null) : null;
-
-        batch.set(taskRef, {
-            userId,
-            title: move.title,
-            description: '',
-            status: 'todo',
-            totalFocusedTime: 0,
-            order: baseOrder + index,
-            isArchived: false,
-            isDaily: false,
-            lastResetDate: '',
-            isNumeric,
-            targetCount,
-            remainingCount: isNumeric ? targetCount : null,
-            gpsId: gpsRef.id,
-            majorMoveId: moveId,
-            createdAt: FieldValue.serverTimestamp(),
-            updatedAt: FieldValue.serverTimestamp(),
-        });
-
-        return { id: moveId, taskId: taskRef.id, title: move.title };
-    });
-
-    batch.set(gpsRef, {
+    await gpsRef.set({
         userId,
         title: input.title,
         status: 'active',
@@ -95,8 +68,6 @@ async function handlePost(userId: string, req: NextApiRequest, res: NextApiRespo
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
     });
-
-    await batch.commit();
 
     return res.status(201).json({ success: true, id: gpsRef.id });
 }

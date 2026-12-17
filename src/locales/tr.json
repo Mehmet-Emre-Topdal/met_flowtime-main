@@ -227,6 +227,8 @@
         "addReminder": "Hatırlatıcı ekle",
         "accountability": "Accountability (Hesap Verilebilirlik)",
         "accountabilityPlaceholder": "Süreci kime/nereye raporlayacaksın?",
+        "markMoveDone": "Tamamlandı olarak işaretle",
+        "markMoveNotDone": "Tamamlanmadı olarak işaretle",
         "progress": "İlerleme",
         "goalLayerHint": "Ne başarmak istiyorsun",
         "planLayerHint": "Hedefe götüren kilit adımlar",

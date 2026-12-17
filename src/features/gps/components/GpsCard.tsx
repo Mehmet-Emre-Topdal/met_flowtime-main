@@ -1,22 +1,17 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { GpsDto } from '@/types/gps';
-import { TaskDto } from '@/types/task';
 
 interface GpsCardProps {
     gps: GpsDto;
-    tasks: TaskDto[];
     onClick: () => void;
     isActive?: boolean;
 }
 
-const GpsCard = ({ gps, tasks, onClick, isActive = false }: GpsCardProps) => {
+const GpsCard = ({ gps, onClick, isActive = false }: GpsCardProps) => {
     const { t } = useTranslation();
 
-    const linkedTasks = gps.majorMoves
-        .map(move => tasks.find(task => task.id === move.taskId))
-        .filter((task): task is TaskDto => Boolean(task));
-    const doneCount = linkedTasks.filter(task => task.status === 'done').length;
+    const doneCount = gps.majorMoves.filter(move => move.isDone).length;
     const totalMoves = gps.majorMoves.length;
     const progress = totalMoves > 0 ? Math.round((doneCount / totalMoves) * 100) : 0;
 

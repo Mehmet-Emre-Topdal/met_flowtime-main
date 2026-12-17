@@ -16,26 +16,18 @@ import {
     GpsMajorMoveInput,
     GpsCreateInput,
     GpsUpdateInput,
+    GpsMajorMoveUpdate,
 } from '@/types/gps';
-import { TaskDto } from '@/types/task';
-
-interface MajorMoveUpdate {
-    title?: string;
-    isNumeric?: boolean;
-    targetCount?: number | null;
-    remainingCount?: number | null;
-}
 
 interface GpsFormProps {
     mode: 'create' | 'edit';
     initial?: GpsDto | null;
-    tasks?: TaskDto[];
     submitting: boolean;
     addingMove?: boolean;
     onSubmitCreate?: (input: GpsCreateInput) => void;
     onSubmitEdit?: (updates: GpsUpdateInput) => void;
     onAddMove?: (move: GpsMajorMoveInput) => void;
-    onUpdateMove?: (moveId: string, updates: MajorMoveUpdate) => void;
+    onUpdateMove?: (moveId: string, updates: GpsMajorMoveUpdate) => void;
     onRemoveMove?: (moveId: string) => void;
     onCancel: () => void;
 }
@@ -53,7 +45,6 @@ const labelClass = 'text-xs text-[#9494a0] font-medium';
 const GpsForm = ({
     mode,
     initial,
-    tasks = [],
     submitting,
     addingMove,
     onSubmitCreate,
@@ -242,8 +233,7 @@ const GpsForm = ({
                     ) : (
                         <>
                             {existingMoves.map((move) => {
-                                const moveTask = tasks.find(item => item.id === move.taskId);
-                                const moveIsNumeric = moveTask?.isNumeric ?? false;
+                                const moveIsNumeric = move.isNumeric;
                                 return (
                                     <div key={move.id} className="flex flex-col gap-2 p-3 rounded-lg border border-[#ededf2] bg-[#ffffff]">
                                         <div className="flex items-center gap-2">
@@ -267,10 +257,9 @@ const GpsForm = ({
                                                     onChange={(e) => {
                                                         const checked = e.checked ?? false;
                                                         if (checked) {
-                                                            const target = moveTask?.targetCount ?? 1;
-                                                            onUpdateMove?.(move.id, { isNumeric: true, targetCount: target, remainingCount: moveTask?.remainingCount ?? target });
+                                                            onUpdateMove?.(move.id, { isNumeric: true, targetCount: move.targetCount ?? 1 });
                                                         } else {
-                                                            onUpdateMove?.(move.id, { isNumeric: false, targetCount: null, remainingCount: null });
+                                                            onUpdateMove?.(move.id, { isNumeric: false });
                                                         }
                                                     }}
                                                     className="daily-checkbox"
@@ -282,7 +271,7 @@ const GpsForm = ({
                                                     <div className="flex items-center gap-2">
                                                         <label className="text-xs text-[#9494a0]">{t("tasks.targetCount")}</label>
                                                         <InputNumber
-                                                            value={moveTask?.targetCount ?? null}
+                                                            value={move.targetCount}
                                                             onValueChange={(e) => onUpdateMove?.(move.id, { targetCount: e.value ?? null })}
                                                             min={0}
                                                             inputClassName="w-16 bg-[#ffffff] border-[#ededf2] text-[#1d1d22] text-xs"
@@ -291,7 +280,7 @@ const GpsForm = ({
                                                     <div className="flex items-center gap-2">
                                                         <label className="text-xs text-[#9494a0]">{t("tasks.remaining")}</label>
                                                         <InputNumber
-                                                            value={moveTask?.remainingCount ?? null}
+                                                            value={move.remainingCount}
                                                             onValueChange={(e) => onUpdateMove?.(move.id, { remainingCount: e.value ?? null })}
                                                             min={0}
                                                             inputClassName="w-16 bg-[#ffffff] border-[#ededf2] text-[#1d1d22] text-xs"

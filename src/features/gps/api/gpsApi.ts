@@ -1,6 +1,5 @@
 import { baseApi } from "@/store/api/baseApi";
-import { tasksApi } from "@/features/kanban/api/tasksApi";
-import { GpsDto, GpsCreateInput, GpsUpdateInput, GpsMajorMoveInput } from "@/types/gps";
+import { GpsDto, GpsCreateInput, GpsUpdateInput, GpsMajorMoveInput, GpsMajorMoveUpdate, applyMajorMoveUpdate } from "@/types/gps";
 
 export const gpsApi = baseApi.injectEndpoints({
     overrideExisting: true,
@@ -18,7 +17,7 @@ export const gpsApi = baseApi.injectEndpoints({
                 method: 'POST',
                 body: gps,
             }),
-            invalidatesTags: ["Gps", "Task"],
+            invalidatesTags: ["Gps"],
         }),
 
         updateGps: builder.mutation<{ success: boolean }, { gpsId: string; updates: GpsUpdateInput }>({
@@ -35,7 +34,7 @@ export const gpsApi = baseApi.injectEndpoints({
                 url: `gps/${gpsId}`,
                 method: 'DELETE',
             }),
-            invalidatesTags: ["Gps", "Task"],
+            invalidatesTags: ["Gps"],
         }),
 
         addMajorMove: builder.mutation<{ success: boolean }, { gpsId: string; move: GpsMajorMoveInput }>({
@@ -44,53 +43,35 @@ export const gpsApi = baseApi.injectEndpoints({
                 method: 'POST',
                 body: move,
             }),
-            invalidatesTags: ["Gps", "Task"],
+            invalidatesTags: ["Gps"],
         }),
 
-        updateMajorMove: builder.mutation<{ success: boolean }, { gpsId: string; moveId: string; title?: string; isNumeric?: boolean; targetCount?: number | null; remainingCount?: number | null }>({
-            query: ({ gpsId, moveId, title, isNumeric, targetCount, remainingCount }) => ({
+        updateMajorMove: builder.mutation<{ success: boolean }, { gpsId: string; moveId: string } & GpsMajorMoveUpdate>({
+            query: ({ gpsId, ...body }) => ({
                 url: `gps/${gpsId}/moves`,
                 method: 'PUT',
-                body: { moveId, title, isNumeric, targetCount, remainingCount },
+                body,
             }),
-            async onQueryStarted({ gpsId, moveId, title, isNumeric, targetCount, remainingCount }, { dispatch, queryFulfilled, getState }) {
+            async onQueryStarted({ gpsId, moveId, ...updates }, { dispatch, queryFulfilled, getState }) {
                 const state = getState() as { auth?: { user?: { uid?: string } } };
                 const userId = state.auth?.user?.uid;
                 if (!userId) return;
 
-                const gpsList = gpsApi.endpoints.getGps.select(userId)(state as never).data as GpsDto[] | undefined;
-                const taskId = gpsList?.find(g => g.id === gpsId)?.majorMoves.find(m => m.id === moveId)?.taskId;
-
-                const taskPatch = taskId
-                    ? dispatch(
-                        tasksApi.util.updateQueryData("getTasks", userId, (draft) => {
-                            const task = draft.find(t => t.id === taskId);
-                            if (!task) return;
-                            if (typeof title === 'string' && title.trim()) task.title = title.trim();
-                            if (isNumeric !== undefined) task.isNumeric = isNumeric;
-                            if (targetCount !== undefined) task.targetCount = targetCount;
-                            if (remainingCount !== undefined) task.remainingCount = remainingCount;
-                        })
-                    )
-                    : null;
-
-                const gpsPatch = (typeof title === 'string' && title.trim())
-                    ? dispatch(
-                        gpsApi.util.updateQueryData("getGps", userId, (draft) => {
-                            const move = draft.find(g => g.id === gpsId)?.majorMoves.find(m => m.id === moveId);
-                            if (move) move.title = title.trim();
-                        })
-                    )
-                    : null;
+                const gpsPatch = dispatch(
+                    gpsApi.util.updateQueryData("getGps", userId, (draft) => {
+                        const gps = draft.find(item => item.id === gpsId);
+                        if (!gps) return;
+                        gps.majorMoves = gps.majorMoves.map(move => (move.id === moveId ? applyMajorMoveUpdate(move, updates) : move));
+                    })
+                );
 
                 try {
                     await queryFulfilled;
                 } catch {
-                    taskPatch?.undo();
-                    gpsPatch?.undo();
+                    gpsPatch.undo();
                 }
             },
-            invalidatesTags: ["Gps", "Task"],
+            invalidatesTags: ["Gps"],
         }),
 
         removeMajorMove: builder.mutation<{ success: boolean }, { gpsId: string; moveId: string }>({
@@ -98,7 +79,7 @@ export const gpsApi = baseApi.injectEndpoints({
                 url: `gps/${gpsId}/moves?moveId=${moveId}`,
                 method: 'DELETE',
             }),
-            invalidatesTags: ["Gps", "Task"],
+            invalidatesTags: ["Gps"],
         }),
     }),
 });
