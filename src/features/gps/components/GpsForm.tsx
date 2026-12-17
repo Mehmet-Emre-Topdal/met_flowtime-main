@@ -218,7 +218,7 @@ const GpsForm = ({
                                         {move.isNumeric && (
                                             <div className="flex items-center gap-2">
                                                 <label className="text-xs text-[#9494a0]">{t("tasks.targetCount")}</label>
-                                                <InputNumber value={move.targetCount} onValueChange={(e) => updateCreateMove(index, { targetCount: e.value ?? null })} min={0} inputClassName="w-20 bg-[#ffffff] border-[#ededf2] text-[#1d1d22] text-xs" />
+                                                <InputNumber value={move.targetCount} onValueChange={(e) => updateCreateMove(index, { targetCount: e.value ?? null })} min={1} inputClassName="w-20 bg-[#ffffff] border-[#ededf2] text-[#1d1d22] text-xs" />
                                             </div>
                                         )}
                                     </div>
@@ -272,8 +272,10 @@ const GpsForm = ({
                                                         <label className="text-xs text-[#9494a0]">{t("tasks.targetCount")}</label>
                                                         <InputNumber
                                                             value={move.targetCount}
-                                                            onValueChange={(e) => onUpdateMove?.(move.id, { targetCount: e.value ?? null })}
-                                                            min={0}
+                                                            onValueChange={(e) => {
+                                                                if (e.value && e.value >= 1) onUpdateMove?.(move.id, { targetCount: e.value });
+                                                            }}
+                                                            min={1}
                                                             inputClassName="w-16 bg-[#ffffff] border-[#ededf2] text-[#1d1d22] text-xs"
                                                         />
                                                     </div>
@@ -318,7 +320,7 @@ const GpsForm = ({
                                             <label htmlFor="draft-move-numeric" className="text-xs text-[#6b6b75] cursor-pointer select-none">{t("tasks.numericToggle")}</label>
                                         </div>
                                         {draftMove.isNumeric && (
-                                            <InputNumber value={draftMove.targetCount} onValueChange={(e) => setDraftMove({ ...draftMove, targetCount: e.value ?? null })} min={0} inputClassName="w-20 bg-[#ffffff] border-[#ededf2] text-[#1d1d22] text-xs" />
+                                            <InputNumber value={draftMove.targetCount} onValueChange={(e) => setDraftMove({ ...draftMove, targetCount: e.value ?? null })} min={1} inputClassName="w-20 bg-[#ffffff] border-[#ededf2] text-[#1d1d22] text-xs" />
                                         )}
                                     </div>
                                 </div>

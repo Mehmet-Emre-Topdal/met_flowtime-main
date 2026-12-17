@@ -30,7 +30,7 @@ export function parseMajorMoveUpdate(raw: unknown): (GpsMajorMoveUpdate & { move
     }
     if (raw.targetCount !== undefined) {
         if (raw.targetCount !== null && !isPositiveInteger(raw.targetCount)) return null;
-        if (raw.targetCount === null && update.isNumeric === true) return null;
+        if (raw.targetCount === null && update.isNumeric !== false) return null;
         update.targetCount = raw.targetCount;
     }
     if (raw.remainingCount !== undefined) {

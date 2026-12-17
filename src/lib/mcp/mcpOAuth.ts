@@ -102,6 +102,17 @@ export async function createAuthorizationCode(userId: string, request: Authoriza
     return code;
 }
 
+async function deleteExpiredOAuthRecords() {
+    const now = Date.now();
+    const [expiredCodes, expiredTokens] = await Promise.all([
+        codesCollection.where('expiresAt', '<', now).limit(200).get(),
+        tokensCollection.where('expiresAt', '<', now).limit(200).get(),
+    ]);
+    const batch = adminDb.batch();
+    [...expiredCodes.docs, ...expiredTokens.docs].forEach((doc) => batch.delete(doc.ref));
+    await batch.commit();
+}
+
 async function issueTokens(userId: string, clientId: string): Promise<McpTokenResponse> {
     const accessToken = createSecret();
     const refreshToken = createSecret();
@@ -135,6 +146,7 @@ export async function exchangeAuthorizationCode(code: string, clientId: string, 
         if (snapshot.exists) transaction.delete(codeRef);
         return snapshot.data();
     });
+    await deleteExpiredOAuthRecords();
     if (!stored || stored.expiresAt < Date.now()) throw new OAuthRequestError('invalid_grant', 'Kod geçersiz veya süresi dolmuş');
     if (stored.clientId !== clientId || stored.redirectUri !== redirectUri) {
         throw new OAuthRequestError('invalid_grant', 'Kod bu istemciye ait değil');
@@ -161,6 +173,7 @@ export async function exchangeRefreshToken(refreshToken: string, clientId: strin
 export async function userIdForAccessToken(accessToken: string) {
     const snapshot = await tokensCollection.doc(sha256Hex(accessToken)).get();
     const stored = snapshot.data();
+    if (stored && stored.expiresAt < Date.now()) await snapshot.ref.delete();
     if (!stored || stored.kind !== 'access' || stored.expiresAt < Date.now()) return null;
     return typeof stored.userId === 'string' ? stored.userId : null;
 }
