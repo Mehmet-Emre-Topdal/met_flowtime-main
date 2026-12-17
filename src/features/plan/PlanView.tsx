@@ -375,11 +375,23 @@ const PlanView = () => {
                                                     {day.getDate()} {SHORT_MONTH_NAMES[day.getMonth()]}
                                                 </span>
                                             </div>
+                                            {dayRepeatingTasks.length > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setOpenDayKey(dateKey)}
+                                                    className="mb-[7px] flex items-center gap-1.5 w-full px-2 py-1.5 rounded-[8px] text-[11.5px] font-medium text-[#6a5cc0] bg-[#f3f1fb] hover:bg-[#ebe8f8]"
+                                                >
+                                                    <i className="pi pi-replay text-[9px] shrink-0" />
+                                                    <span className="truncate">
+                                                        {dayRepeatingTasks.length} tekrarlayan
+                                                        {isToday && ` · ${dayRepeatingTasks.filter((task) => isTaskDoneOnDay(task, dateKey)).length} tamam`}
+                                                    </span>
+                                                </button>
+                                            )}
                                             <div className="flex flex-col gap-[7px]">
-                                                {dayRepeatingTasks.map((task) => renderCard(task, 'repeat', dateKey))}
                                                 {dayTasks.map((task) => renderCard(task, 'week'))}
                                             </div>
-                                            {dayTasks.length + dayRepeatingTasks.length === 0 && (
+                                            {dayTasks.length === 0 && (
                                                 <div className="border border-dashed border-[#dcdce5] rounded-[10px] py-4 px-1.5 text-center text-[11.5px] text-[#9a9aa4]">
                                                     Buraya bırak
                                                 </div>
