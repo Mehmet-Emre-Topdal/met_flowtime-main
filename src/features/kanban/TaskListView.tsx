@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { REPEAT_LABEL_KEYS } from '@/features/kanban/utils/taskSchedule';
+import { repeatLabel } from '@/features/kanban/utils/taskSchedule';
 import Link from 'next/link';
 import { useAppDispatch } from '@/hooks/storeHooks';
 import { setSelectedTaskId } from './slices/taskSlice';
@@ -12,7 +12,6 @@ import { useTranslation } from 'react-i18next';
 import { useTaskCRUD } from './hooks/useTaskCRUD';
 import { useBoardColumns } from './hooks/useBoardColumns';
 import { useCollections } from '@/features/collections/hooks/useCollections';
-import CreateTaskDialog from './components/CreateTaskDialog';
 import EditTaskDialog from './components/EditTaskDialog';
 import NumericCounter from './components/NumericCounter';
 import { LinkifiedText } from '@/components/LinkifiedText';
@@ -30,13 +29,10 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
         selectedTaskId,
         dispatch,
         updateTaskStatus,
-        isCreating,
         isSavingEdit,
-        showCreateDialog, setShowCreateDialog,
-        newTask, setNewTask,
+        openCreateDialog,
         showEditDialog, setShowEditDialog,
         editingTask, setEditingTask,
-        handleCreateTask,
         handleEditTask,
         handleSaveEdit,
         handleArchiveTask,
@@ -112,7 +108,7 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                     <Button
                         label={t("tasks.newTask")}
                         icon="pi pi-plus"
-                        onClick={() => setShowCreateDialog(true)}
+                        onClick={openCreateDialog}
                         className="btn-primary p-button-sm px-3 sm:px-4 py-2 text-xs"
                     />
                 </div>
@@ -148,7 +144,7 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                                             </span>
                                             {task.repeat && (
                                                 <span className="text-[9px] text-[#3f9d77] border border-[#7c6cd4]/30 bg-[#7c6cd4]/5 rounded px-1.5 py-0.5 font-semibold uppercase tracking-wider shrink-0">
-                                                    {t(REPEAT_LABEL_KEYS[task.repeat])}
+                                                    {repeatLabel(task, t)}
                                                 </span>
                                             )}
                                             {task.gpsId && (
@@ -256,15 +252,6 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                     </p>
                 </div>
             )}
-
-            <CreateTaskDialog
-                visible={showCreateDialog}
-                onHide={() => setShowCreateDialog(false)}
-                newTask={newTask}
-                setNewTask={setNewTask}
-                onCreateTask={handleCreateTask}
-                submitting={isCreating}
-            />
 
             <EditTaskDialog
                 visible={showEditDialog}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { REPEAT_LABEL_KEYS } from '@/features/kanban/utils/taskSchedule';
+import { repeatLabel } from '@/features/kanban/utils/taskSchedule';
 import Link from 'next/link';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -65,7 +65,7 @@ const SortableTaskCard = ({ task, isSelected, onClick, onEdit, onArchive }: Sort
                     </h5>
                     {task.repeat && (
                         <span className="text-[9px] text-[#7c6cd4] border border-[#7c6cd4]/30 bg-[#7c6cd4]/5 rounded px-1.5 py-0.5 font-semibold uppercase tracking-wider shrink-0">
-                            {t(REPEAT_LABEL_KEYS[task.repeat])}
+                            {repeatLabel(task, t)}
                         </span>
                     )}
                 </div>

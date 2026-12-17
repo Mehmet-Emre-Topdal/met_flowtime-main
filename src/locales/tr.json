@@ -100,7 +100,17 @@
         "repeatNone": "Yok",
         "repeatDaily": "Her gün",
         "repeatWeekdays": "Hafta içi",
-        "repeatHint": "Tekrarlayan görevler her gün (hafta içi seçilirse yalnızca Pazartesi–Cuma) yeniden aktif olur ve Bugün listesinde görünür.",
+        "repeatWeekly": "Günler",
+        "weekdayShort": {
+            "0": "Paz",
+            "1": "Pzt",
+            "2": "Sal",
+            "3": "Çar",
+            "4": "Per",
+            "5": "Cum",
+            "6": "Cmt"
+        },
+        "repeatHint": "Tekrarlayan görevler seçilen günlerde (her gün, hafta içi ya da belirlediğin günler) yeniden aktif olur ve Bugün listesinde görünür.",
         "deleteTask": "Görevi Sil"
     },
     "settings": {

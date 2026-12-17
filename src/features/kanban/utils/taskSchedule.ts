@@ -1,4 +1,7 @@
-import { DONE_STATUS, TaskDto, TaskRepeat } from '@/types/task';
+import type { TFunction } from 'i18next';
+import { DONE_STATUS, TaskDto } from '@/types/task';
+
+export const WEEK_DAY_NUMBERS = [1, 2, 3, 4, 5, 6, 0];
 
 export const isTaskDone = (task: TaskDto) =>
     task.status === DONE_STATUS || (task.isNumeric && task.remainingCount !== null && task.remainingCount <= 0);
@@ -8,19 +11,24 @@ const parseDateKeyAsDate = (dateKey: string) => {
     return new Date(year, month - 1, day);
 };
 
-export const isWeekdayKey = (dateKey: string) => {
-    const weekday = parseDateKeyAsDate(dateKey).getDay();
-    return weekday !== 0 && weekday !== 6;
-};
-
 export const isRepeatingTask = (task: TaskDto) => task.repeat !== null;
 
-export const taskRepeatsOn = (task: TaskDto, dateKey: string) =>
-    task.repeat === 'daily' || (task.repeat === 'weekdays' && isWeekdayKey(dateKey));
+export const taskRepeatsOn = (task: TaskDto, dateKey: string) => {
+    if (task.repeat === 'daily') return true;
+    const weekday = parseDateKeyAsDate(dateKey).getDay();
+    if (task.repeat === 'weekdays') return weekday !== 0 && weekday !== 6;
+    return task.repeat === 'weekly' && task.repeatDays.includes(weekday);
+};
 
-export const REPEAT_LABEL_KEYS: Record<TaskRepeat, string> = {
-    daily: 'tasks.repeatDaily',
-    weekdays: 'tasks.repeatWeekdays',
+export const repeatLabel = (task: Pick<TaskDto, 'repeat' | 'repeatDays'>, t: TFunction) => {
+    if (task.repeat === 'daily') return t('tasks.repeatDaily');
+    if (task.repeat === 'weekdays') return t('tasks.repeatWeekdays');
+    if (task.repeat === 'weekly') {
+        return WEEK_DAY_NUMBERS.filter((day) => task.repeatDays.includes(day))
+            .map((day) => t(`tasks.weekdayShort.${day}`))
+            .join(', ');
+    }
+    return '';
 };
 
 export const isTaskInToday = (task: TaskDto, todayKey: string) => {

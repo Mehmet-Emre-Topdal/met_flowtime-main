@@ -1,8 +1,13 @@
 export type TaskStatus = string;
 
-export type TaskRepeat = 'daily' | 'weekdays';
+export type TaskRepeat = 'daily' | 'weekdays' | 'weekly';
 
-export const TASK_REPEAT_VALUES: TaskRepeat[] = ['daily', 'weekdays'];
+export const TASK_REPEAT_VALUES: TaskRepeat[] = ['daily', 'weekdays', 'weekly'];
+
+export const normalizeRepeatDays = (value: unknown): number[] =>
+    Array.isArray(value)
+        ? [...new Set(value.filter((day): day is number => Number.isInteger(day) && day >= 0 && day <= 6))].sort((a, b) => a - b)
+        : [];
 
 export const TODO_STATUS = "todo";
 export const DONE_STATUS = "done";
@@ -19,6 +24,7 @@ export interface TaskDto {
     isArchived: boolean;
     isDaily: boolean;
     repeat: TaskRepeat | null;
+    repeatDays: number[];
     lastResetDate: string;
     isNumeric: boolean;
     targetCount: number | null;
@@ -39,6 +45,7 @@ export interface TaskCreateInput {
     status: TaskStatus;
     isDaily?: boolean;
     repeat?: TaskRepeat | null;
+    repeatDays?: number[];
     isNumeric?: boolean;
     targetCount?: number | null;
     gpsId?: string | null;
@@ -52,6 +59,7 @@ export interface TaskUpdateInput {
     description: string;
     isDaily?: boolean;
     repeat?: TaskRepeat | null;
+    repeatDays?: number[];
     isNumeric?: boolean;
     targetCount?: number | null;
     remainingCount?: number | null;

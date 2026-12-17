@@ -6,6 +6,8 @@ import { isTaskInToday } from '@/features/kanban/utils/taskSchedule';
 import { todayStr } from '@/utils/dateHelpers';
 import { TaskDto } from '@/types/task';
 
+const DEFAULT_COLLECTION_NAME = 'genel';
+
 export function useCollections() {
     const dispatch = useAppDispatch();
     const { user } = useAppSelector((state) => state.auth);
@@ -13,7 +15,9 @@ export function useCollections() {
 
     const { data: collections = [], isLoading } = useGetCollectionsQuery(user?.uid || '', { skip: !user?.uid });
 
-    const defaultCollectionId = collections[0]?.id ?? null;
+    const defaultCollection =
+        collections.find((collection) => collection.name.trim().toLocaleLowerCase('tr') === DEFAULT_COLLECTION_NAME) ?? collections[0];
+    const defaultCollectionId = defaultCollection?.id ?? null;
 
     const isTodayView = selectedCollectionId === TODAY_VIEW_ID;
 
@@ -21,9 +25,9 @@ export function useCollections() {
         if (collections.length === 0 || selectedCollectionId === TODAY_VIEW_ID) return;
         const isValidSelection = selectedCollectionId && collections.some(c => c.id === selectedCollectionId);
         if (!isValidSelection) {
-            dispatch(setSelectedCollectionId(collections[0].id));
+            dispatch(setSelectedCollectionId(defaultCollectionId));
         }
-    }, [collections, selectedCollectionId, dispatch]);
+    }, [collections, selectedCollectionId, defaultCollectionId, dispatch]);
 
     const selectedCollection = collections.find(c => c.id === selectedCollectionId) ?? null;
 

@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyToken } from '@/lib/api-auth';
 import { FieldValue } from 'firebase-admin/firestore';
-import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, type TaskRepeat, type TaskStatus } from '@/types/task';
+import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, normalizeRepeatDays, type TaskRepeat, type TaskStatus } from '@/types/task';
 import { todayStr } from '@/utils/dateHelpers';
 import { isUserCollection } from '@/lib/taskCollections';
 
@@ -11,6 +11,7 @@ interface TaskUpdateBody {
     description?: string;
     isDaily?: boolean;
     repeat?: TaskRepeat | null;
+    repeatDays?: number[];
     status?: TaskStatus;
     additionalMinutes?: number;
     order?: number;
@@ -40,8 +41,13 @@ async function handlePut(userId: string, taskId: string, req: NextApiRequest, re
         if (body.repeat !== null && !TASK_REPEAT_VALUES.includes(body.repeat)) {
             return res.status(400).json({ error: 'invalid repeat' });
         }
+        const repeatDays = body.repeat === 'weekly' ? normalizeRepeatDays(body.repeatDays) : [];
+        if (body.repeat === 'weekly' && repeatDays.length === 0) {
+            return res.status(400).json({ error: 'repeatDays is required' });
+        }
         const wasRepeating = snap.data()?.isDaily === true;
         updates.repeat = body.repeat;
+        updates.repeatDays = repeatDays;
         updates.isDaily = body.repeat !== null;
         if (body.repeat !== null && !wasRepeating) updates.lastResetDate = todayStr();
     }

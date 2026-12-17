@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyToken } from '@/lib/api-auth';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, type TaskDto, type TaskCreateInput } from '@/types/task';
+import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, normalizeRepeatDays, type TaskDto, type TaskCreateInput } from '@/types/task';
 import { parseFirestoreTimestamp } from '@/lib/firestoreHelpers';
 import { todayStr } from '@/utils/dateHelpers';
 import { resolveTaskCollectionId } from '@/lib/taskCollections';
@@ -31,7 +31,8 @@ async function handleGet(userId: string, res: NextApiResponse) {
                 order: data.order,
                 isArchived: data.isArchived,
                 isDaily: data.isDaily,
-                repeat: data.isDaily ? (data.repeat === 'weekdays' ? 'weekdays' as const : 'daily' as const) : null,
+                repeat: data.isDaily ? (TASK_REPEAT_VALUES.includes(data.repeat) ? data.repeat : 'daily') : null,
+                repeatDays: normalizeRepeatDays(data.repeatDays),
                 lastResetDate: data.lastResetDate ?? '',
                 isNumeric: data.isNumeric ?? false,
                 targetCount: data.targetCount ?? null,
@@ -67,6 +68,10 @@ async function handlePost(userId: string, req: NextApiRequest, res: NextApiRespo
     const today = todayStr();
 
     const repeat = task.repeat && TASK_REPEAT_VALUES.includes(task.repeat) ? task.repeat : task.isDaily ? 'daily' : null;
+    const repeatDays = repeat === 'weekly' ? normalizeRepeatDays(task.repeatDays) : [];
+    if (repeat === 'weekly' && repeatDays.length === 0) {
+        return res.status(400).json({ error: 'repeatDays is required' });
+    }
     const isNumeric = task.isNumeric ?? false;
     const targetCount = isNumeric ? (task.targetCount ?? null) : null;
 
@@ -78,6 +83,7 @@ async function handlePost(userId: string, req: NextApiRequest, res: NextApiRespo
         isArchived: false,
         isDaily: repeat !== null,
         repeat,
+        repeatDays,
         lastResetDate: repeat !== null ? today : '',
         isNumeric,
         targetCount,

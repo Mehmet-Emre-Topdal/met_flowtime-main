@@ -14,22 +14,14 @@ import { setSelectedTaskId } from '../slices/taskSlice';
 import { TODAY_VIEW_ID } from '@/features/collections/slices/collectionSlice';
 import { useCollections } from '@/features/collections/hooks/useCollections';
 import { todayStr } from '@/utils/dateHelpers';
-import { TaskDto, TaskRepeat, TaskStatus } from '@/types/task';
-
-export interface NewTask {
-    title: string;
-    description: string;
-    status: TaskStatus;
-    repeat: TaskRepeat | null;
-    isNumeric: boolean;
-    targetCount: number | null;
-}
+import { TaskDto, TaskRepeat } from '@/types/task';
 
 export interface EditingTask {
-    id: string;
+    id: string | null;
     title: string;
     description: string;
     repeat: TaskRepeat | null;
+    repeatDays: number[];
     isNumeric: boolean;
     targetCount: number | null;
     remainingCount: number | null;
@@ -53,27 +45,25 @@ export function useTaskCRUD() {
     const [archiveTask] = useArchiveTaskMutation();
     const [archiveTasks] = useArchiveTasksMutation();
 
-    const [showCreateDialog, setShowCreateDialog] = useState(false);
-    const [newTask, setNewTask] = useState<NewTask>({ title: '', description: '', status: 'todo', repeat: null, isNumeric: false, targetCount: null });
     const [showEditDialog, setShowEditDialog] = useState(false);
     const [editingTask, setEditingTask] = useState<EditingTask | null>(null);
 
-    const handleCreateTask = async () => {
-        if (!user?.uid || !newTask.title) return;
-        try {
-            const targetCount = newTask.isNumeric ? (newTask.targetCount ?? 0) : null;
-            await createTask({
-                userId: user.uid,
-                task: selectedCollectionId === TODAY_VIEW_ID
-                    ? { ...newTask, targetCount, collectionId: defaultCollectionId, date: todayStr() }
-                    : { ...newTask, targetCount, collectionId: selectedCollectionId },
-                order: tasks.length,
-            }).unwrap();
-            setShowCreateDialog(false);
-            setNewTask({ title: '', description: '', status: 'todo', repeat: null, isNumeric: false, targetCount: null });
-        } catch (e) {
-            console.error(e);
-        }
+    const openCreateDialog = () => {
+        const isTodayView = selectedCollectionId === TODAY_VIEW_ID;
+        setEditingTask({
+            id: null,
+            title: '',
+            description: '',
+            repeat: null,
+            repeatDays: [],
+            isNumeric: false,
+            targetCount: null,
+            remainingCount: null,
+            collectionId: isTodayView ? defaultCollectionId : selectedCollectionId,
+            totalFocusedTime: 0,
+            date: isTodayView ? todayStr() : null,
+        });
+        setShowEditDialog(true);
     };
 
     const handleEditTask = (task: TaskDto) => {
@@ -82,6 +72,7 @@ export function useTaskCRUD() {
             title: task.title,
             description: task.description,
             repeat: task.repeat,
+            repeatDays: task.repeatDays,
             isNumeric: task.isNumeric,
             targetCount: task.targetCount,
             remainingCount: task.remainingCount,
@@ -93,24 +84,43 @@ export function useTaskCRUD() {
     };
 
     const handleSaveEdit = async () => {
-        if (!editingTask || !editingTask.title.trim()) return;
+        if (!editingTask || !editingTask.title.trim() || !user?.uid) return;
         try {
             const isNumeric = editingTask.isNumeric;
             const targetCount = isNumeric ? (editingTask.targetCount ?? 0) : null;
-            const remainingCount = isNumeric ? (editingTask.remainingCount ?? targetCount) : null;
-            await updateTask({
-                taskId: editingTask.id,
-                updates: {
-                    title: editingTask.title,
-                    description: editingTask.description,
-                    repeat: editingTask.repeat,
-                    date: editingTask.date,
-                    isNumeric,
-                    targetCount,
-                    remainingCount,
-                    collectionId: editingTask.collectionId,
-                },
-            }).unwrap();
+            if (editingTask.id === null) {
+                await createTask({
+                    userId: user.uid,
+                    task: {
+                        title: editingTask.title.trim(),
+                        description: editingTask.description,
+                        status: 'todo',
+                        repeat: editingTask.repeat,
+                        repeatDays: editingTask.repeatDays,
+                        isNumeric,
+                        targetCount,
+                        collectionId: editingTask.collectionId,
+                        date: editingTask.date,
+                    },
+                    order: tasks.length,
+                }).unwrap();
+            } else {
+                const remainingCount = isNumeric ? (editingTask.remainingCount ?? targetCount) : null;
+                await updateTask({
+                    taskId: editingTask.id,
+                    updates: {
+                        title: editingTask.title,
+                        description: editingTask.description,
+                        repeat: editingTask.repeat,
+                        repeatDays: editingTask.repeatDays,
+                        date: editingTask.date,
+                        isNumeric,
+                        targetCount,
+                        remainingCount,
+                        collectionId: editingTask.collectionId,
+                    },
+                }).unwrap();
+            }
             setShowEditDialog(false);
             setEditingTask(null);
         } catch (e) {
@@ -173,13 +183,10 @@ export function useTaskCRUD() {
         dispatch,
         updateTask,
         updateTaskStatus,
-        isCreating,
-        isSavingEdit,
-        showCreateDialog, setShowCreateDialog,
-        newTask, setNewTask,
+        isSavingEdit: isSavingEdit || isCreating,
+        openCreateDialog,
         showEditDialog, setShowEditDialog,
         editingTask, setEditingTask,
-        handleCreateTask,
         handleEditTask,
         handleSaveEdit,
         handleArchiveTask,

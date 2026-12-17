@@ -37,7 +37,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     const isLoadedFromFirebase = useAppSelector((state) => state.timer.isLoadedFromFirebase);
     const { data: firebaseConfig } = useGetUserConfigQuery(user?.uid || "", { skip: !user?.uid || isLoadedFromFirebase });
     const [logout] = useLogoutMutation();
-    const { collections, selectedCollectionId, countTasksInCollection, isTodayView } = useCollections();
+    const { collections, selectedCollectionId, defaultCollectionId, countTasksInCollection, isTodayView } = useCollections();
     const { data: tasks = [] } = useGetTasksQuery(user?.uid || "", { skip: !user?.uid });
     const [deleteCollection] = useDeleteCollectionMutation();
 
@@ -114,7 +114,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     const openTodayView = () => dispatch(setSelectedCollectionId(TODAY_VIEW_ID));
 
     const openBoardView = () => {
-        if (isTodayView && collections[0]) dispatch(setSelectedCollectionId(collections[0].id));
+        if (isTodayView && defaultCollectionId) dispatch(setSelectedCollectionId(defaultCollectionId));
     };
 
     const userName = user?.displayName?.split(" ")[0] || user?.email?.split("@")[0] || "";

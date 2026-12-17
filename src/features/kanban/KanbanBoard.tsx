@@ -28,7 +28,6 @@ import {
 import { restrictToWindowEdges, snapCenterToCursor } from '@dnd-kit/modifiers';
 import SortableTaskCard from './components/SortableTaskCard';
 import DroppableColumn from './components/DroppableColumn';
-import CreateTaskDialog from './components/CreateTaskDialog';
 import EditTaskDialog from './components/EditTaskDialog';
 import BoardColumnsDialog from './components/BoardColumnsDialog';
 import MobileColumnTabs, { MOBILE_TAB_DROP_PREFIX } from './components/MobileColumnTabs';
@@ -50,13 +49,10 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
         selectedTaskId,
         dispatch,
         updateTask,
-        isCreating,
         isSavingEdit,
-        showCreateDialog, setShowCreateDialog,
-        newTask, setNewTask,
+        openCreateDialog,
         showEditDialog, setShowEditDialog,
         editingTask, setEditingTask,
-        handleCreateTask,
         handleEditTask,
         handleSaveEdit,
         handleArchiveTask,
@@ -273,7 +269,7 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
                     <Button
                         label={t("tasks.newTask")}
                         icon="pi pi-plus"
-                        onClick={() => setShowCreateDialog(true)}
+                        onClick={openCreateDialog}
                         className="btn-primary p-button-sm px-3 sm:px-4 py-2 text-xs"
                     />
                 </div>
@@ -383,15 +379,6 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
                     columnIdOfTask={columnIdOfTask}
                 />
             )}
-
-            <CreateTaskDialog
-                visible={showCreateDialog}
-                onHide={() => setShowCreateDialog(false)}
-                newTask={newTask}
-                setNewTask={setNewTask}
-                onCreateTask={handleCreateTask}
-                submitting={isCreating}
-            />
 
             <EditTaskDialog
                 visible={showEditDialog}

@@ -13,7 +13,7 @@ import {
     useSensors,
 } from '@dnd-kit/core';
 import { DONE_STATUS, TODO_STATUS, TaskDto } from '@/types/task';
-import { REPEAT_LABEL_KEYS, isRepeatingTask, isTaskDone, taskRepeatsOn } from '@/features/kanban/utils/taskSchedule';
+import { repeatLabel, isRepeatingTask, isTaskDone, taskRepeatsOn } from '@/features/kanban/utils/taskSchedule';
 import { ConfirmDialog } from 'primereact/confirmdialog';
 import { useTranslation } from 'react-i18next';
 import { useTaskCRUD } from '@/features/kanban/hooks/useTaskCRUD';
@@ -204,14 +204,14 @@ const PlanView = () => {
     };
 
     const repeatSubtitle = (task: TaskDto, collectionName: string) =>
-        task.repeat ? [t(REPEAT_LABEL_KEYS[task.repeat]), collectionName].filter(Boolean).join(' · ') : collectionName;
+        task.repeat ? [repeatLabel(task, t), collectionName].filter(Boolean).join(' · ') : collectionName;
 
     const renderCard = (task: TaskDto, variant: 'pool' | 'late' | 'week' | 'month' | 'repeat', dateKey?: string) => {
         const info = collectionInfo(task);
         const subtitle = variant === 'late' && task.date
             ? `${info.name} · ${relativeDayLabel(task.date, todayKey)}`
             : variant === 'repeat' && task.repeat
-                ? t(REPEAT_LABEL_KEYS[task.repeat])
+                ? repeatLabel(task, t)
                 : isRepeatingTask(task) ? repeatSubtitle(task, info.name) : undefined;
         const isDone = isTaskDoneOnDay(task, dateKey ?? todayKey);
         return (

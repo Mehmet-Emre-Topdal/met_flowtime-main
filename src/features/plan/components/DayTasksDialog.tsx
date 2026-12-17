@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { TaskDto } from '@/types/task';
 import { dialogPt } from '@/utils/dialogStyles';
 import { stripMarkdown } from '@/utils/markdownText';
-import { REPEAT_LABEL_KEYS } from '@/features/kanban/utils/taskSchedule';
+import { repeatLabel } from '@/features/kanban/utils/taskSchedule';
 import { daysFromToday, fullDayLabel, relativeDayLabel } from '../planDates';
 
 interface CollectionInfo {
@@ -52,7 +52,7 @@ const DayTasksDialog = ({
         const info = collectionInfo(task);
         const isDone = isTaskDoneOnDay(task);
         const descriptionPreview = stripMarkdown(task.description);
-        const meta = task.repeat ? [t(REPEAT_LABEL_KEYS[task.repeat]), info.name].filter(Boolean).join(' · ') : info.name;
+        const meta = task.repeat ? [repeatLabel(task, t), info.name].filter(Boolean).join(' · ') : info.name;
         return (
             <li
                 key={task.id}

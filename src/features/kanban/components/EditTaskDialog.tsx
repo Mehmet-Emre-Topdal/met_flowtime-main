@@ -9,21 +9,8 @@ import { Dropdown } from 'primereact/dropdown';
 import { useTranslation } from 'react-i18next';
 import { useCollections } from '@/features/collections/hooks/useCollections';
 import MarkdownEditor from '@/components/markdown/MarkdownEditor';
-import { TaskRepeat } from '@/types/task';
+import type { EditingTask } from '../hooks/useTaskCRUD';
 import RepeatSelector from './RepeatSelector';
-
-interface EditingTask {
-    id: string;
-    title: string;
-    description: string;
-    repeat: TaskRepeat | null;
-    isNumeric: boolean;
-    targetCount: number | null;
-    remainingCount: number | null;
-    collectionId: string | null;
-    totalFocusedTime: number;
-    date: string | null;
-}
 
 interface CollectionOption {
     label: string;
@@ -44,6 +31,7 @@ interface EditTaskDialogProps {
 const EditTaskDialog = ({ visible, onHide, editingTask, setEditingTask, onSaveEdit, onDelete, submitting = false }: EditTaskDialogProps) => {
     const { t } = useTranslation();
     const { collections } = useCollections();
+    const isNewTask = editingTask?.id === null;
 
     const collectionOptions: CollectionOption[] = collections.map((collection) => ({
         label: collection.name,
@@ -60,7 +48,7 @@ const EditTaskDialog = ({ visible, onHide, editingTask, setEditingTask, onSaveEd
 
     return (
         <Dialog
-            header={t("tasks.editTask")}
+            header={isNewTask ? t("tasks.newTask") : t("tasks.editTask")}
             visible={visible}
             onHide={onHide}
             className="w-[calc(100vw-24px)] max-w-5xl bg-[#ffffff] border border-[#ededf2]"
@@ -89,13 +77,15 @@ const EditTaskDialog = ({ visible, onHide, editingTask, setEditingTask, onSaveEd
                     </div>
 
                     <aside className="flex flex-col gap-4 lg:w-72 shrink-0">
-                        <div className="flex items-center gap-3 p-3 rounded-lg bg-[#7c6cd4]/10">
-                            <i className="pi pi-clock text-[#7c6cd4]" />
-                            <div className="flex flex-col">
-                                <span className="text-sm font-semibold text-[#7c6cd4]">{editingTask.totalFocusedTime} {t("tasks.focused")}</span>
-                                <span className="text-[11px] text-[#6b6b75]">{t("tasks.focusedTotalLabel")}</span>
+                        {!isNewTask && (
+                            <div className="flex items-center gap-3 p-3 rounded-lg bg-[#7c6cd4]/10">
+                                <i className="pi pi-clock text-[#7c6cd4]" />
+                                <div className="flex flex-col">
+                                    <span className="text-sm font-semibold text-[#7c6cd4]">{editingTask.totalFocusedTime} {t("tasks.focused")}</span>
+                                    <span className="text-[11px] text-[#6b6b75]">{t("tasks.focusedTotalLabel")}</span>
+                                </div>
                             </div>
-                        </div>
+                        )}
                         <div className="flex flex-col gap-1.5">
                             <label htmlFor="kanban-edit-date" className="text-xs text-[#6b6b75] font-medium">{t("tasks.dateLabel")}</label>
                             <div className="flex items-center gap-2">
@@ -133,7 +123,11 @@ const EditTaskDialog = ({ visible, onHide, editingTask, setEditingTask, onSaveEd
                                 />
                             </div>
                         )}
-                        <RepeatSelector value={editingTask.repeat} onChange={(repeat) => setEditingTask({ ...editingTask, repeat })} />
+                        <RepeatSelector
+                            value={editingTask.repeat}
+                            days={editingTask.repeatDays}
+                            onChange={(repeat, repeatDays) => setEditingTask({ ...editingTask, repeat, repeatDays })}
+                        />
                         <div className="flex flex-col gap-3 p-3 rounded-lg border border-[#ededf2] bg-[#f4f4f7]">
                             <div className="flex items-center gap-3">
                                 <Checkbox
@@ -157,27 +151,29 @@ const EditTaskDialog = ({ visible, onHide, editingTask, setEditingTask, onSaveEd
                                             inputClassName="w-16 bg-[#ffffff] border-[#ededf2] text-[#1d1d22] text-xs"
                                         />
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <label className="text-xs text-[#6b6b75]">{t("tasks.remaining")}</label>
-                                        <InputNumber
-                                            value={editingTask.remainingCount}
-                                            onValueChange={(e) => setEditingTask({ ...editingTask, remainingCount: e.value ?? null })}
-                                            min={0}
-                                            inputClassName="w-16 bg-[#ffffff] border-[#ededf2] text-[#1d1d22] text-xs"
-                                        />
-                                    </div>
+                                    {!isNewTask && (
+                                        <div className="flex items-center gap-2">
+                                            <label className="text-xs text-[#6b6b75]">{t("tasks.remaining")}</label>
+                                            <InputNumber
+                                                value={editingTask.remainingCount}
+                                                onValueChange={(e) => setEditingTask({ ...editingTask, remainingCount: e.value ?? null })}
+                                                min={0}
+                                                inputClassName="w-16 bg-[#ffffff] border-[#ededf2] text-[#1d1d22] text-xs"
+                                            />
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>
                         <Button
-                            label={t("tasks.saveChanges")}
+                            label={isNewTask ? t("tasks.createTask") : t("tasks.saveChanges")}
                             icon="pi pi-check"
                             onClick={onSaveEdit}
                             loading={submitting}
                             disabled={submitting || !editingTask.title.trim()}
                             className="btn-primary py-2.5 lg:mt-auto"
                         />
-                        {onDelete && (
+                        {onDelete && !isNewTask && (
                             <button
                                 type="button"
                                 onClick={onDelete}

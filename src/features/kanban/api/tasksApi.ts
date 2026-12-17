@@ -75,6 +75,7 @@ export const tasksApi = baseApi.injectEndpoints({
                             if (updates.repeat !== undefined) {
                                 task.repeat = updates.repeat;
                                 task.isDaily = updates.repeat !== null;
+                                task.repeatDays = updates.repeatDays ?? [];
                             }
                             if (updates.isNumeric !== undefined) {
                                 task.isNumeric = updates.isNumeric;
