@@ -1266,6 +1266,10 @@ button.btn-primary {
 
   &::-webkit-scrollbar { display: none; }
 
+  @media (hover: hover) and (pointer: fine) {
+    overflow-x: hidden;
+  }
+
   > * {
     flex: 0 0 100%;
     min-width: 0;
@@ -1275,7 +1279,7 @@ button.btn-primary {
 
   @media (min-width: 768px) {
     display: grid;
-    grid-template-columns: repeat(var(--kanban-column-count, 3), minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 16px;
     padding-bottom: 4px;
     scroll-snap-type: none;

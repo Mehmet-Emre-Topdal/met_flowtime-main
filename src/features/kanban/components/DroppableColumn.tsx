@@ -17,7 +17,7 @@ const DroppableColumn = ({ status, label, color, count, onClear, clearLabel, chi
     return (
         <div
             ref={setNodeRef}
-            className={`flex flex-col gap-2.5 px-3 pt-3 pb-4 rounded-[14px] min-h-[400px] transition-colors duration-200
+            className={`flex flex-col gap-2.5 px-3 pt-3 pb-4 rounded-[14px] min-h-[200px] transition-colors duration-200
                 ${isOver
                     ? 'bg-[#7c6cd4]/8 ring-1 ring-[#7c6cd4]/30'
                     : 'bg-[#f0f0f4]'

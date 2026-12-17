@@ -306,7 +306,6 @@ const KanbanBoard = ({ filterDaily }: KanbanBoardProps) => {
                     ref={columnsScrollerRef}
                     onScroll={handleColumnsScroll}
                     className="kanban-columns"
-                    style={{ '--kanban-column-count': columns.length } as React.CSSProperties}
                 >
                     {columns.map((col) => {
                         const colTasks = filteredTasks.filter((t: TaskDto) => columnIdOfTask(t) === col.id);
