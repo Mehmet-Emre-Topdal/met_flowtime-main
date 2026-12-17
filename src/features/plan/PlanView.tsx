@@ -343,9 +343,9 @@ const PlanView = () => {
                         )}
                     </PlanDropZone>
 
-                    <div className="min-w-0 overflow-x-auto pb-1">
+                    <div className="min-w-0 pb-1">
                         {isWeekView ? (
-                            <div className="grid grid-cols-7 gap-2.5 min-w-[880px]">
+                            <div className="grid grid-cols-[repeat(auto-fit,minmax(118px,1fr))] gap-2.5">
                                 {Array.from({ length: 7 }, (_, index) => {
                                     const day = addDays(weekStart, index);
                                     const dateKey = toDateKey(day);
@@ -389,7 +389,7 @@ const PlanView = () => {
                                 })}
                             </div>
                         ) : (
-                            <div className="min-w-[820px]">
+                            <div>
                                 <div className="grid grid-cols-7 gap-1.5 mb-1.5">
                                     {WEEK_HEADS.map((head) => (
                                         <div key={head} className="text-[11px] font-bold tracking-[0.06em] text-[#6b6b75] px-1.5">{head}</div>
@@ -406,7 +406,7 @@ const PlanView = () => {
                                             <PlanDropZone
                                                 key={dateKey}
                                                 id={`${DAY_DROP_PREFIX}${dateKey}`}
-                                                className={`min-h-[112px] rounded-[10px] p-1.5 border cursor-pointer transition-colors hover:border-[#7c6cd4]/50 ${diff === 1 ? 'border-[#7c6cd4]/40' : 'border-[#ececf2]'} ${inMonth ? (diff < 0 ? 'bg-[#f7f7f9]' : 'bg-[#ffffff]') : 'bg-[#f4f4f7]'}`}
+                                                className={`min-w-0 min-h-[112px] rounded-[10px] p-1.5 border cursor-pointer transition-colors hover:border-[#7c6cd4]/50 ${diff === 1 ? 'border-[#7c6cd4]/40' : 'border-[#ececf2]'} ${inMonth ? (diff < 0 ? 'bg-[#f7f7f9]' : 'bg-[#ffffff]') : 'bg-[#f4f4f7]'}`}
                                                 onClick={(event) => openDayFromCalendar(event, dateKey)}
                                             >
                                                 <button
@@ -428,17 +428,17 @@ const PlanView = () => {
                                                     <button
                                                         type="button"
                                                         onClick={() => setOpenDayKey(dateKey)}
-                                                        className="mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] text-[10.5px] font-medium text-[#6a5cc0] hover:bg-[#f0eefa]"
+                                                        className="mt-1 flex items-center gap-1 max-w-full px-1.5 py-0.5 rounded-[5px] text-[10.5px] font-medium text-[#6a5cc0] hover:bg-[#f0eefa]"
                                                     >
-                                                        <i className="pi pi-replay text-[8px]" />
-                                                        {dayRepeatingCount} tekrarlayan
+                                                        <i className="pi pi-replay text-[8px] shrink-0" />
+                                                        <span className="truncate">{dayRepeatingCount} tekrarlayan</span>
                                                     </button>
                                                 )}
                                                 {dayTasks.length > MONTH_CELL_TASK_LIMIT && (
                                                     <button
                                                         type="button"
                                                         onClick={() => setOpenDayKey(dateKey)}
-                                                        className="mt-1 px-1.5 py-0.5 rounded-[5px] text-[11px] font-semibold text-[#5a4bb0] hover:bg-[#f0eefa]"
+                                                        className="mt-1 max-w-full truncate px-1.5 py-0.5 rounded-[5px] text-[11px] font-semibold text-[#5a4bb0] hover:bg-[#f0eefa]"
                                                     >
                                                         +{dayTasks.length - MONTH_CELL_TASK_LIMIT} görev
                                                     </button>
