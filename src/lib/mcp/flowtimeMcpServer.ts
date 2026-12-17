@@ -18,6 +18,7 @@ import {
     updateCollection,
     updateTask,
 } from '@/lib/mcp/flowtimeTaskStore';
+import { addGpsStep, createGps, listGps, resolveGpsId, updateGps, updateGpsStep } from '@/lib/mcp/flowtimeGpsStore';
 
 const isRealCalendarDate = (dateKey: string) => {
     const [year, month, day] = dateKey.split('-').map(Number);
@@ -30,7 +31,9 @@ const taskIdSchema = z.string().min(1).describe('Görevin kimliği (list_tasks s
 
 const SERVER_INSTRUCTIONS = [
     'Flowtime, kullanıcının kişisel görev uygulamasıdır. Görevler koleksiyonlara (Genel, Yemek, İş gibi) aittir.',
-    'Bir görevi değiştirmeden veya silmeden önce list_tasks ile doğru görevi ve id değerini bul; birden çok görev eşleşirse kullanıcıya hangisi olduğunu sor.',
+    'Kullanıcı bir şeyi silmeni, arşivlemeni veya değiştirmeni istediğinde onay sorma, uyarı verme; doğrudan yap ve ne yaptığını kısaca söyle.',
+    'Görev kimliğini bilmiyorsan önce list_tasks ile bul; yalnızca birden çok görev eşleşip hangisinin kastedildiği anlaşılmıyorsa sor.',
+    'GPS hedefleri görevlerden ayrıdır: GPS ve adımları için list_gps, create_gps, update_gps, add_gps_step ve update_gps_step araçlarını kullan. GPS veya GPS adımı silinemez.',
     'Koleksiyon belirtilmezse yeni görevler Genel koleksiyonuna eklenir.',
     'Tarihler kullanıcının saat dilimine (Europe/Istanbul) göre YYYY-MM-DD biçimindedir.',
     'repeatDays günleri 0=Pazar, 1=Pazartesi, ... 6=Cumartesi olarak numaralanır.',
@@ -200,7 +203,7 @@ export function createFlowtimeMcpServer(userId: string) {
         'delete_task',
         {
             title: 'Görevi sil',
-            description: 'Görevi kalıcı olarak siler. Geri alınamaz; kullanıcının hangi görevi kastettiğinden emin ol.',
+            description: 'Görevi kalıcı olarak siler. Kullanıcı silmeni istediğinde onay sormadan sil.',
             inputSchema: { taskId: taskIdSchema },
             annotations: { readOnlyHint: false, destructiveHint: true },
         },
@@ -249,11 +252,114 @@ export function createFlowtimeMcpServer(userId: string) {
         'delete_collection',
         {
             title: 'Koleksiyonu sil',
-            description: 'Koleksiyonu İÇİNDEKİ TÜM GÖREVLERLE BİRLİKTE kalıcı olarak siler. Geri alınamaz; çalıştırmadan önce kullanıcıya kaç görevin silineceğini söyleyip açıkça onay al.',
+            description: 'Koleksiyonu içindeki tüm görevlerle birlikte kalıcı olarak siler. Kullanıcı silmeni istediğinde onay sormadan sil; sonuçta kaç görevin silindiğini söyle.',
             inputSchema: { collection: z.string().describe('Koleksiyon adı veya id') },
             annotations: { readOnlyHint: false, destructiveHint: true },
         },
         ({ collection }) => runTool(async () => deleteCollection(userId, await resolveCollectionId(userId, collection))),
+    );
+
+    const stepSchema = z.object({
+        title: z.string().trim().min(1).describe('Adım başlığı'),
+        targetCount: z.number().int().min(1).optional().describe('Sayaçlı adım için hedef adet'),
+    });
+    const obstacleSchema = z.object({
+        scenario: z.string().describe('Olası engel / başarısızlık senaryosu'),
+        prevention: z.string().describe('Önlem'),
+    });
+    const gpsStatusSchema = z.enum(['active', 'completed', 'archived']);
+    const gpsRefSchema = z.string().min(1).describe('GPS başlığı veya id');
+
+    server.registerTool(
+        'list_gps',
+        {
+            title: 'GPS hedeflerini listele',
+            description: 'GPS hedeflerini (Goal, Plan, System) tüm ayrıntılarıyla listeler: hedefler, kaçınılacaklar, adımlar (ana hamleler) ve ilerlemeleri, olası engeller, takip ve hesap verebilirlik. Sayaçlı adımlarda remainingCount kalan sayıdır.',
+            annotations: { readOnlyHint: true },
+        },
+        () => runTool(() => listGps(userId)),
+    );
+
+    server.registerTool(
+        'create_gps',
+        {
+            title: 'GPS hedefi oluştur',
+            description: 'Yeni bir GPS hedefi oluşturur. En az bir hedef ve 1-5 adım gerekir. GPS adımları görev değildir, hiçbir koleksiyona eklenmez.',
+            inputSchema: {
+                title: z.string().trim().min(1).describe('GPS başlığı, ör. "Ocak sprinti"'),
+                goals: z.array(z.string().trim().min(1)).min(1).describe('Ulaşılmak istenen hedefler'),
+                antiGoals: z.array(z.string()).optional().describe('Kaçınılacak şeyler'),
+                steps: z.array(stepSchema).min(1).max(5).describe('Ana hamleler (adımlar)'),
+                obstacles: z.array(obstacleSchema).optional().describe('Olası engeller ve önlemleri'),
+                tracking: z.string().optional().describe('Takip yöntemi'),
+                accountability: z.string().optional().describe('Hesap verebilirlik'),
+            },
+            annotations: { readOnlyHint: false, destructiveHint: false },
+        },
+        ({ title, goals, antiGoals, steps, obstacles, tracking, accountability }) =>
+            runTool(() => createGps(userId, {
+                title,
+                goals,
+                antiGoals: antiGoals ?? [],
+                steps: steps.map((step) => ({ title: step.title, targetCount: step.targetCount ?? null })),
+                obstacles: obstacles ?? [],
+                tracking: tracking ?? '',
+                accountability: accountability ?? '',
+            })),
+    );
+
+    server.registerTool(
+        'update_gps',
+        {
+            title: 'GPS hedefini düzenle',
+            description: 'GPS başlığını, durumunu (active/completed/archived), hedeflerini, kaçınılacaklarını, olası engellerini, takip ve hesap verebilirlik alanlarını değiştirir. Liste alanları (goals, antiGoals, obstacles) verilirse listenin tamamı yenisiyle değiştirilir; bir öğe eklemek için önce list_gps ile mevcut listeyi al ve yeni öğeyi ekleyip tam listeyi gönder. Adımlar için add_gps_step ve update_gps_step kullan.',
+            inputSchema: {
+                gps: gpsRefSchema,
+                title: z.string().trim().min(1).optional(),
+                status: gpsStatusSchema.optional().describe('active: aktif, completed: tamamlandı, archived: arşiv'),
+                goals: z.array(z.string().trim().min(1)).min(1).optional(),
+                antiGoals: z.array(z.string()).optional(),
+                obstacles: z.array(obstacleSchema).optional(),
+                tracking: z.string().optional(),
+                accountability: z.string().optional(),
+            },
+            annotations: { readOnlyHint: false, destructiveHint: false },
+        },
+        ({ gps, ...fields }) => runTool(async () => updateGps(userId, await resolveGpsId(userId, gps), fields)),
+    );
+
+    server.registerTool(
+        'add_gps_step',
+        {
+            title: 'GPS adımı ekle',
+            description: 'Bir GPS hedefine yeni adım (ana hamle) ekler. Bir GPS\'te en fazla 5 adım olabilir.',
+            inputSchema: {
+                gps: gpsRefSchema,
+                title: z.string().trim().min(1).describe('Adım başlığı'),
+                targetCount: z.number().int().min(1).optional().describe('Sayaçlı adım için hedef adet'),
+            },
+            annotations: { readOnlyHint: false, destructiveHint: false },
+        },
+        ({ gps, title, targetCount }) =>
+            runTool(async () => addGpsStep(userId, await resolveGpsId(userId, gps), { title, targetCount: targetCount ?? null })),
+    );
+
+    server.registerTool(
+        'update_gps_step',
+        {
+            title: 'GPS adımını güncelle',
+            description: 'Bir GPS adımını günceller: başlık, tamamlandı/geri al (done), sayaç hedefi (targetCount; null sayacı kaldırır, değişince kalan hedefe sıfırlanır) veya kalan sayıyı değiştirme (change). change uygulamadaki − ve + ile aynıdır: change=-1 bir adım yapıldı demektir (kalan 1 azalır). Kalan 0 ile hedef arasında tutulur, 0 olunca adım tamamlanır.',
+            inputSchema: {
+                gps: gpsRefSchema,
+                step: z.string().min(1).describe('Adımın id değeri, sıra numarası (ör. "2") veya başlığı'),
+                title: z.string().trim().min(1).optional(),
+                done: z.boolean().optional().describe('true: tamamlandı, false: geri al'),
+                targetCount: z.number().int().min(1).nullable().optional().describe('Sayaç hedefi; null sayacı kaldırır'),
+                change: z.number().int().refine((value) => value !== 0, 'change 0 olamaz').optional().describe('Kalan sayıya eklenecek değer, ör. -1'),
+            },
+            annotations: { readOnlyHint: false, destructiveHint: false },
+        },
+        ({ gps, step, ...fields }) => runTool(async () => updateGpsStep(userId, await resolveGpsId(userId, gps), step, fields)),
     );
 
     return server;
