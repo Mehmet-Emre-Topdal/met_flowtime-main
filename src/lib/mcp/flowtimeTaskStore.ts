@@ -33,6 +33,7 @@ export interface TaskListFilter {
     collectionIds?: string[];
     search?: string;
     date?: string;
+    excludeAgendaHidden?: boolean;
     includeDone: boolean;
 }
 
@@ -156,9 +157,7 @@ export async function listTasksByDay(userId: string, fromDate: string, toDate: s
         dateKeys.push(dateKey);
         if (dateKeys.length > MAX_RANGE_DAYS) throw new FlowtimeToolError(`En fazla ${MAX_RANGE_DAYS} günlük aralık istenebilir.`);
     }
-    const collectionIds = filter.collectionIds
-        ?? (await listCollections(userId)).filter((collection) => !collection.hiddenFromAgenda).map((collection) => collection.id);
-    const tasks = await listTasks(userId, { ...filter, collectionIds, includeDone: true });
+    const tasks = await listTasks(userId, { ...filter, excludeAgendaHidden: !filter.collectionIds, includeDone: true });
     const todayKey = todayInUserTimeZone();
     return dateKeys.map((dateKey) => ({
         date: dateKey,
@@ -182,6 +181,7 @@ export async function listTasks(userId: string, filter: TaskListFilter): Promise
         .filter((doc) => doc.data().isArchived !== true && !doc.data().gpsId)
         .map((doc) => toTask(doc.id, doc.data(), collectionsById))
         .filter((task) => !filter.collectionIds || (task.collectionId !== null && filter.collectionIds.includes(task.collectionId)))
+        .filter((task) => !filter.excludeAgendaHidden || !(task.collectionId && collectionsById.get(task.collectionId)?.hiddenFromAgenda))
         .filter((task) => !search || normalizeName(task.title).includes(search) || normalizeName(task.description).includes(search))
         .filter((task) => !filter.date || isTaskOnDate(task, filter.date, todayKey))
         .filter((task) => filter.includeDone || !task.isDone);
