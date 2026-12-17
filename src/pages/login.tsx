@@ -23,7 +23,9 @@ const LoginPage = () => {
     const isLoading = isEmailLoading || isRegisterLoading;
 
     useEffect(() => {
-        if (isAuthenticated) router.push("/");
+        if (!isAuthenticated) return;
+        const nextPath = typeof router.query.next === "string" && router.query.next.startsWith("/oauth/") ? router.query.next : "/";
+        router.push(nextPath);
     }, [isAuthenticated, router]);
 
     const handleEmailSubmit = async (e: React.FormEvent) => {
