@@ -46,7 +46,7 @@ export default function AuthorizeMcpAccessPage() {
             const { redirectUrl } = await decideMcpAccess(decision).unwrap();
             window.location.assign(redirectUrl);
         } catch {
-            setErrorMessage('Bu bağlantı isteği geçersiz veya süresi dolmuş. Claude üzerinden tekrar bağlanmayı deneyin.');
+            setErrorMessage('Bu bağlantı isteği geçersiz veya süresi dolmuş. Bağlandığınız uygulama üzerinden tekrar deneyin.');
         }
     };
 
@@ -57,9 +57,9 @@ export default function AuthorizeMcpAccessPage() {
             </Head>
             <main className="min-h-screen flex items-center justify-center bg-[#f4f4f7] p-4">
                 <div className="w-full max-w-[420px] rounded-2xl border border-[#ececf2] bg-[#ffffff] p-6 shadow-[0_8px_30px_rgba(20,20,40,0.06)]">
-                    <h1 className="text-lg font-bold text-[#1d1d22]">Claude, Flowtime hesabına erişmek istiyor</h1>
+                    <h1 className="text-lg font-bold text-[#1d1d22]">Bir uygulama Flowtime hesabına erişmek istiyor</h1>
                     <p className="mt-2 text-sm text-[#6b6b75]">
-                        İzin verirsen Claude <span className="font-semibold text-[#1d1d22]">{user?.email}</span> hesabındaki görevlerini, koleksiyonlarını ve GPS hedeflerini okuyabilir; görev ekleyip düzenleyebilir, tamamlayabilir ve silebilir; GPS hedeflerini oluşturup düzenleyebilir.
+                        İzin verirsen bu uygulama <span className="font-semibold text-[#1d1d22]">{user?.email}</span> hesabındaki görevlerini, koleksiyonlarını ve GPS hedeflerini okuyabilir; görev ekleyip düzenleyebilir, tamamlayabilir ve silebilir; GPS hedeflerini oluşturup düzenleyebilir.
                     </p>
                     {isValidRequest ? (
                         <p className="mt-3 text-xs text-[#8a8a94]">Yönlendirilecek adres: {redirectHost(redirectUri)}</p>

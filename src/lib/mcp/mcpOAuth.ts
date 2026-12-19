@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import type { NextApiRequest } from 'next';
 import { adminDb } from '@/lib/firebase-admin';
 
@@ -29,6 +29,11 @@ export interface AuthorizationRequest {
     codeChallengeMethod: string;
     state: string | null;
     resource: string | null;
+}
+
+export interface ClientCredentials {
+    clientId: string;
+    clientSecret: string | null;
 }
 
 export class OAuthRequestError extends Error {
@@ -65,18 +70,44 @@ export async function registerClient(clientName: string, redirectUris: string[])
     return clientId;
 }
 
-async function assertRegisteredRedirect(clientId: string, redirectUri: string) {
-    const client = await clientsCollection.doc(clientId).get();
-    if (!client.exists) throw new OAuthRequestError('invalid_client', 'Bilinmeyen istemci');
-    const redirectUris: unknown = client.data()?.redirectUris;
-    if (!Array.isArray(redirectUris) || !redirectUris.includes(redirectUri)) {
-        throw new OAuthRequestError('invalid_request', 'redirect_uri bu istemci için kayıtlı değil');
+export async function registerConfidentialClient(clientName: string, redirectUris: string[]) {
+    const clientId = randomUUID();
+    const clientSecret = createSecret();
+    await clientsCollection.doc(clientId).set({ clientName, redirectUris, clientSecretHash: sha256Hex(clientSecret), createdAt: new Date().toISOString() });
+    return { clientId, clientSecret };
+}
+
+async function readClient(clientId: string) {
+    const client = clientId ? await clientsCollection.doc(clientId).get() : null;
+    const data = client?.data();
+    if (!data) throw new OAuthRequestError('invalid_client', 'Bilinmeyen istemci');
+    return {
+        redirectUris: Array.isArray(data.redirectUris) ? data.redirectUris.filter((uri): uri is string => typeof uri === 'string') : [],
+        clientSecretHash: typeof data.clientSecretHash === 'string' ? data.clientSecretHash : null,
+    };
+}
+
+const isMatchingSecret = (clientSecret: string, clientSecretHash: string) => {
+    const expected = Buffer.from(clientSecretHash);
+    const actual = Buffer.from(sha256Hex(clientSecret));
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
+};
+
+async function authenticateClient({ clientId, clientSecret }: ClientCredentials) {
+    const client = await readClient(clientId);
+    if (client.clientSecretHash && (!clientSecret || !isMatchingSecret(clientSecret, client.clientSecretHash))) {
+        throw new OAuthRequestError('invalid_client', 'İstemci kimliği veya sırrı hatalı');
     }
+    return client;
 }
 
 export async function validateAuthorizationRequest(request: AuthorizationRequest) {
-    await assertRegisteredRedirect(request.clientId, request.redirectUri);
-    if (request.codeChallengeMethod !== 'S256' || !request.codeChallenge) {
+    const client = await readClient(request.clientId);
+    if (!client.redirectUris.includes(request.redirectUri)) {
+        throw new OAuthRequestError('invalid_request', 'redirect_uri bu istemci için kayıtlı değil');
+    }
+    const isPkceRequired = client.clientSecretHash === null || Boolean(request.codeChallenge);
+    if (isPkceRequired && (request.codeChallengeMethod !== 'S256' || !request.codeChallenge)) {
         throw new OAuthRequestError('invalid_request', 'PKCE S256 zorunlu');
     }
 }
@@ -95,7 +126,7 @@ export async function createAuthorizationCode(userId: string, request: Authoriza
         userId,
         clientId: request.clientId,
         redirectUri: request.redirectUri,
-        codeChallenge: request.codeChallenge,
+        codeChallenge: request.codeChallenge || null,
         resource: request.resource,
         expiresAt: Date.now() + AUTHORIZATION_CODE_LIFETIME_MS,
     });
@@ -139,7 +170,9 @@ async function issueTokens(userId: string, clientId: string): Promise<McpTokenRe
     };
 }
 
-export async function exchangeAuthorizationCode(code: string, clientId: string, redirectUri: string, codeVerifier: string) {
+export async function exchangeAuthorizationCode(code: string, credentials: ClientCredentials, redirectUri: string, codeVerifier: string | null) {
+    const client = await authenticateClient(credentials);
+    const clientId = credentials.clientId;
     const codeRef = codesCollection.doc(sha256Hex(code));
     const stored = await adminDb.runTransaction(async (transaction) => {
         const snapshot = await transaction.get(codeRef);
@@ -151,13 +184,16 @@ export async function exchangeAuthorizationCode(code: string, clientId: string, 
     if (stored.clientId !== clientId || stored.redirectUri !== redirectUri) {
         throw new OAuthRequestError('invalid_grant', 'Kod bu istemciye ait değil');
     }
-    if (sha256Base64Url(codeVerifier) !== stored.codeChallenge) {
+    const isVerifiedWithoutPkce = !stored.codeChallenge && client.clientSecretHash !== null;
+    if (!isVerifiedWithoutPkce && (!codeVerifier || sha256Base64Url(codeVerifier) !== stored.codeChallenge)) {
         throw new OAuthRequestError('invalid_grant', 'PKCE doğrulaması başarısız');
     }
     return issueTokens(stored.userId, clientId);
 }
 
-export async function exchangeRefreshToken(refreshToken: string, clientId: string) {
+export async function exchangeRefreshToken(refreshToken: string, credentials: ClientCredentials) {
+    await authenticateClient(credentials);
+    const clientId = credentials.clientId;
     const tokenRef = tokensCollection.doc(sha256Hex(refreshToken));
     const stored = await adminDb.runTransaction(async (transaction) => {
         const snapshot = await transaction.get(tokenRef);
