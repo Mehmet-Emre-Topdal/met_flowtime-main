@@ -2,9 +2,9 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyToken } from '@/lib/api-auth';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, normalizeRepeatDays, type TaskDto, type TaskCreateInput } from '@/types/task';
+import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, normalizeRepeatDays, parseStoredRepeat, type TaskDto, type TaskCreateInput } from '@/types/task';
 import { parseFirestoreTimestamp } from '@/lib/firestoreHelpers';
-import { todayStr } from '@/utils/dateHelpers';
+import { todayInUserTimeZone } from '@/utils/dateHelpers';
 import { resolveTaskCollectionId } from '@/lib/taskCollections';
 
 const toISO = (val: Timestamp | string | undefined): string =>
@@ -20,6 +20,7 @@ async function handleGet(userId: string, res: NextApiResponse) {
     const tasks: TaskDto[] = snapshot.docs
         .map(d => {
             const data = d.data();
+            const { repeat, repeatDays, resetWeekly } = parseStoredRepeat(data);
             return {
                 id: d.id,
                 userId: data.userId,
@@ -31,8 +32,9 @@ async function handleGet(userId: string, res: NextApiResponse) {
                 order: data.order,
                 isArchived: data.isArchived,
                 isDaily: data.isDaily,
-                repeat: data.isDaily ? (TASK_REPEAT_VALUES.includes(data.repeat) ? data.repeat : 'daily') : null,
-                repeatDays: normalizeRepeatDays(data.repeatDays),
+                repeat,
+                repeatDays,
+                resetWeekly,
                 lastResetDate: data.lastResetDate ?? '',
                 isNumeric: data.isNumeric ?? false,
                 targetCount: data.targetCount ?? null,
@@ -65,13 +67,15 @@ async function handlePost(userId: string, req: NextApiRequest, res: NextApiRespo
         return res.status(400).json({ error: 'collection is required' });
     }
 
-    const today = todayStr();
+    const today = todayInUserTimeZone();
 
-    const repeat = task.repeat && TASK_REPEAT_VALUES.includes(task.repeat) ? task.repeat : task.isDaily ? 'daily' : null;
+    const resetWeekly = task.resetWeekly === true;
+    const repeat = task.repeat && TASK_REPEAT_VALUES.includes(task.repeat) ? task.repeat : task.isDaily && !resetWeekly ? 'daily' : null;
     const repeatDays = repeat === 'weekly' ? normalizeRepeatDays(task.repeatDays) : [];
     if (repeat === 'weekly' && repeatDays.length === 0) {
         return res.status(400).json({ error: 'repeatDays is required' });
     }
+    const isRepeating = repeat !== null || resetWeekly;
     const isNumeric = task.isNumeric ?? false;
     const targetCount = isNumeric ? (task.targetCount ?? null) : null;
 
@@ -81,10 +85,11 @@ async function handlePost(userId: string, req: NextApiRequest, res: NextApiRespo
         order,
         totalFocusedTime: 0,
         isArchived: false,
-        isDaily: repeat !== null,
+        isDaily: isRepeating,
         repeat,
         repeatDays,
-        lastResetDate: repeat !== null ? today : '',
+        resetWeekly,
+        lastResetDate: isRepeating ? today : '',
         isNumeric,
         targetCount,
         remainingCount: isNumeric ? targetCount : null,

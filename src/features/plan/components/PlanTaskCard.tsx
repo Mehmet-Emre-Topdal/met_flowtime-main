@@ -55,7 +55,7 @@ const PlanTaskCard = ({
     deleteLabel,
     removeDateLabel,
 }: PlanTaskCardProps) => {
-    const isRepeating = task.repeat !== null;
+    const isRepeating = task.repeat !== null || task.resetWeekly;
     const { attributes, listeners, setNodeRef: setDraggableRef, isDragging } = useDraggable({ id: task.id, disabled: isRepeating });
     const isCalendarCard = variant === 'week' || variant === 'month';
     const { setNodeRef: setDroppableRef, isOver } = useDroppable({

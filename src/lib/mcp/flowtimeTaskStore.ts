@@ -1,6 +1,7 @@
 import { FieldValue, type DocumentData, type WriteBatch } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase-admin';
-import { DONE_STATUS, TASK_REPEAT_VALUES, TODO_STATUS, normalizeRepeatDays, type TaskRepeat } from '@/types/task';
+import { DONE_STATUS, TODO_STATUS, normalizeRepeatDays, parseStoredRepeat, type TaskRepeat } from '@/types/task';
+import { isRepeatingTask, isSameRepeatCycle, taskRepeatsOn } from '@/features/kanban/utils/taskSchedule';
 import { DEFAULT_BOARD_COLUMNS, type BoardColumn } from '@/types/config';
 import { COLLECTION_PALETTE } from '@/types/collection';
 
@@ -25,6 +26,7 @@ export interface FlowtimeTask {
     date: string | null;
     repeat: TaskRepeat | null;
     repeatDays: number[];
+    resetWeekly: boolean;
     targetCount: number | null;
     remainingCount: number | null;
 }
@@ -44,6 +46,7 @@ export interface TaskCreateFields {
     date: string | null;
     repeat: TaskRepeat | null;
     repeatDays: number[];
+    resetWeekly: boolean;
     targetCount: number | null;
 }
 
@@ -54,6 +57,7 @@ export interface TaskUpdateFields {
     date?: string | null;
     repeat?: TaskRepeat | null;
     repeatDays?: number[];
+    resetWeekly?: boolean;
     targetCount?: number | null;
     status?: string;
 }
@@ -62,11 +66,6 @@ export class FlowtimeToolError extends Error {}
 
 export const todayInUserTimeZone = () =>
     new Intl.DateTimeFormat('en-CA', { timeZone: USER_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-
-const weekdayOfDateKey = (dateKey: string) => {
-    const [year, month, day] = dateKey.split('-').map(Number);
-    return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-};
 
 const normalizeName = (name: string) => name.trim().toLocaleLowerCase('tr');
 
@@ -92,7 +91,7 @@ const isNumericTaskComplete = (data: DocumentData) =>
     data.isNumeric === true && typeof data.remainingCount === 'number' && data.remainingCount <= 0;
 
 const toTask = (id: string, data: DocumentData, collectionsById: Map<string, FlowtimeCollection>): FlowtimeTask => {
-    const repeat: TaskRepeat | null = data.isDaily ? (TASK_REPEAT_VALUES.includes(data.repeat) ? data.repeat : 'daily') : null;
+    const { repeat, repeatDays, resetWeekly } = parseStoredRepeat(data);
     const collectionId = typeof data.collectionId === 'string' ? data.collectionId : null;
     return {
         id,
@@ -104,21 +103,15 @@ const toTask = (id: string, data: DocumentData, collectionsById: Map<string, Flo
         isDone: data.status === DONE_STATUS || isNumericTaskComplete(data),
         date: typeof data.date === 'string' ? data.date : null,
         repeat,
-        repeatDays: normalizeRepeatDays(data.repeatDays),
+        repeatDays,
+        resetWeekly,
         targetCount: data.isNumeric ? data.targetCount ?? null : null,
         remainingCount: data.isNumeric ? data.remainingCount ?? null : null,
     };
 };
 
-const taskRepeatsOn = (task: FlowtimeTask, dateKey: string) => {
-    if (task.repeat === 'daily') return true;
-    const weekday = weekdayOfDateKey(dateKey);
-    if (task.repeat === 'weekdays') return weekday !== 0 && weekday !== 6;
-    return task.repeat === 'weekly' && task.repeatDays.includes(weekday);
-};
-
 const isTaskOnDate = (task: FlowtimeTask, dateKey: string, todayKey: string) => {
-    if (task.repeat !== null) return dateKey >= todayKey && taskRepeatsOn(task, dateKey);
+    if (isRepeatingTask(task)) return dateKey >= todayKey && taskRepeatsOn(task, dateKey);
     if (task.date === dateKey) return true;
     return dateKey === todayKey && task.date !== null && task.date < todayKey && !task.isDone;
 };
@@ -163,7 +156,7 @@ export async function listTasksByDay(userId: string, fromDate: string, toDate: s
         date: dateKey,
         tasks: tasks
             .filter((task) => isTaskOnDate(task, dateKey, todayKey))
-            .map((task) => (task.repeat !== null && dateKey !== todayKey ? { ...task, isDone: false } : task))
+            .map((task) => (isRepeatingTask(task) && !isSameRepeatCycle(task, dateKey, todayKey) ? { ...task, isDone: false } : task))
             .filter((task) => filter.includeDone || !task.isDone),
     }));
 }
@@ -212,6 +205,7 @@ const validatedRepeatDays = (repeat: TaskRepeat | null, repeatDays: number[] | u
 
 export async function createTask(userId: string, fields: TaskCreateFields): Promise<FlowtimeTask> {
     const repeatDays = validatedRepeatDays(fields.repeat, fields.repeatDays);
+    const isRepeating = fields.repeat !== null || fields.resetWeekly;
     const isNumeric = fields.targetCount !== null;
     const existingTaskCount = (await adminDb.collection('tasks').where('userId', '==', userId).count().get()).data().count;
 
@@ -223,10 +217,11 @@ export async function createTask(userId: string, fields: TaskCreateFields): Prom
         order: existingTaskCount,
         totalFocusedTime: 0,
         isArchived: false,
-        isDaily: fields.repeat !== null,
+        isDaily: isRepeating,
         repeat: fields.repeat,
         repeatDays,
-        lastResetDate: fields.repeat !== null ? todayInUserTimeZone() : '',
+        resetWeekly: fields.resetWeekly,
+        lastResetDate: isRepeating ? todayInUserTimeZone() : '',
         isNumeric,
         targetCount: fields.targetCount,
         remainingCount: fields.targetCount,
@@ -258,12 +253,22 @@ export async function updateTask(userId: string, taskId: string, fields: TaskUpd
         updates.date = fields.date;
         if (fields.date !== (data.date ?? null)) updates.dayOrder = null;
     }
-    if (fields.repeat !== undefined) {
-        const currentRepeatDays = normalizeRepeatDays(data.repeatDays);
-        updates.repeat = fields.repeat;
-        updates.repeatDays = validatedRepeatDays(fields.repeat, fields.repeatDays ?? currentRepeatDays);
-        updates.isDaily = fields.repeat !== null;
-        if (fields.repeat !== null && data.isDaily !== true) updates.lastResetDate = todayInUserTimeZone();
+    if (fields.repeat !== undefined || fields.resetWeekly !== undefined) {
+        const previous = parseStoredRepeat(data);
+        const nextRepeat = fields.repeat !== undefined ? fields.repeat : previous.repeat;
+        const nextRepeatDays = validatedRepeatDays(nextRepeat, fields.repeatDays ?? previous.repeatDays);
+        const nextResetWeekly = fields.resetWeekly !== undefined ? fields.resetWeekly : previous.resetWeekly;
+        const nextIsRepeating = nextRepeat !== null || nextResetWeekly;
+        const scheduleChanged =
+            data.isDaily !== true ||
+            previous.repeat !== nextRepeat ||
+            previous.resetWeekly !== nextResetWeekly ||
+            previous.repeatDays.join(',') !== nextRepeatDays.join(',');
+        updates.repeat = nextRepeat;
+        updates.repeatDays = nextRepeatDays;
+        updates.resetWeekly = nextResetWeekly;
+        updates.isDaily = nextIsRepeating;
+        if (nextIsRepeating && scheduleChanged) updates.lastResetDate = todayInUserTimeZone();
     }
     if (fields.targetCount !== undefined) {
         updates.isNumeric = fields.targetCount !== null;

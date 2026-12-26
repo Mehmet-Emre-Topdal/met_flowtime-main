@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { TaskDto } from '@/types/task';
 import { dialogPt } from '@/utils/dialogStyles';
 import { stripMarkdown } from '@/utils/markdownText';
-import { repeatLabel } from '@/features/kanban/utils/taskSchedule';
+import { isRepeatingTask, repeatLabel } from '@/features/kanban/utils/taskSchedule';
 import { daysFromToday, fullDayLabel, relativeDayLabel } from '../planDates';
 
 interface CollectionInfo {
@@ -52,7 +52,8 @@ const DayTasksDialog = ({
         const info = collectionInfo(task);
         const isDone = isTaskDoneOnDay(task);
         const descriptionPreview = stripMarkdown(task.description);
-        const meta = task.repeat ? [repeatLabel(task, t), info.name].filter(Boolean).join(' · ') : info.name;
+        const repeating = isRepeatingTask(task);
+        const meta = repeating ? [repeatLabel(task, t), info.name].filter(Boolean).join(' · ') : info.name;
         return (
             <li
                 key={task.id}
@@ -77,10 +78,10 @@ const DayTasksDialog = ({
                         <div className="text-xs text-[#7a7a84] mt-0.5 truncate">{descriptionPreview}</div>
                     )}
                     <div className="flex items-center gap-1.5 mt-1">
-                        {task.repeat
+                        {repeating
                             ? <i className="pi pi-replay text-[9px] text-[#7c6cd4]" />
                             : <span className="w-[7px] h-[7px] rounded-[2px] shrink-0" style={{ background: info.color }} />}
-                        <span className={`text-[11px] truncate ${task.repeat ? 'text-[#6a5cc0]' : 'text-[#7a7a84]'}`}>{meta}</span>
+                        <span className={`text-[11px] truncate ${repeating ? 'text-[#6a5cc0]' : 'text-[#7a7a84]'}`}>{meta}</span>
                     </div>
                 </button>
                 <div className="flex items-center gap-0.5 shrink-0 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">

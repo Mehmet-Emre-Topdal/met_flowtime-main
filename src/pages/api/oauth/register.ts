@@ -12,7 +12,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const body = req.body as ClientRegistrationBody;
     const redirectUris = Array.isArray(body.redirect_uris) ? body.redirect_uris.filter((uri): uri is string => typeof uri === 'string') : [];
     if (redirectUris.length === 0 || !redirectUris.every(isAllowedRedirectUri)) {
-        return res.status(400).json({ error: 'invalid_redirect_uri', error_description: 'Sadece Claude veya yerel adres yönlendirmelerine izin verilir' });
+        return res.status(400).json({ error: 'invalid_redirect_uri', error_description: 'Sadece Claude, Gemini veya yerel adres yönlendirmelerine izin verilir' });
     }
 
     try {

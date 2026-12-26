@@ -22,6 +22,7 @@ export interface EditingTask {
     description: string;
     repeat: TaskRepeat | null;
     repeatDays: number[];
+    resetWeekly: boolean;
     isNumeric: boolean;
     targetCount: number | null;
     remainingCount: number | null;
@@ -56,6 +57,7 @@ export function useTaskCRUD() {
             description: '',
             repeat: null,
             repeatDays: [],
+            resetWeekly: false,
             isNumeric: false,
             targetCount: null,
             remainingCount: null,
@@ -73,6 +75,7 @@ export function useTaskCRUD() {
             description: task.description,
             repeat: task.repeat,
             repeatDays: task.repeatDays,
+            resetWeekly: task.resetWeekly,
             isNumeric: task.isNumeric,
             targetCount: task.targetCount,
             remainingCount: task.remainingCount,
@@ -97,6 +100,7 @@ export function useTaskCRUD() {
                         status: 'todo',
                         repeat: editingTask.repeat,
                         repeatDays: editingTask.repeatDays,
+                        resetWeekly: editingTask.resetWeekly,
                         isNumeric,
                         targetCount,
                         collectionId: editingTask.collectionId,
@@ -113,6 +117,7 @@ export function useTaskCRUD() {
                         description: editingTask.description,
                         repeat: editingTask.repeat,
                         repeatDays: editingTask.repeatDays,
+                        resetWeekly: editingTask.resetWeekly,
                         date: editingTask.date,
                         isNumeric,
                         targetCount,

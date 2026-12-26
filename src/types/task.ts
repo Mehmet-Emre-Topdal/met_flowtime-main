@@ -4,10 +4,29 @@ export type TaskRepeat = 'daily' | 'weekdays' | 'weekly';
 
 export const TASK_REPEAT_VALUES: TaskRepeat[] = ['daily', 'weekdays', 'weekly'];
 
+export const WEEKLY_RESET_DAY = 1;
+
 export const normalizeRepeatDays = (value: unknown): number[] =>
     Array.isArray(value)
         ? [...new Set(value.filter((day): day is number => Number.isInteger(day) && day >= 0 && day <= 6))].sort((a, b) => a - b)
         : [];
+
+export const parseStoredRepeat = (data: {
+    isDaily?: unknown;
+    repeat?: unknown;
+    repeatDays?: unknown;
+    resetWeekly?: unknown;
+}): { repeat: TaskRepeat | null; repeatDays: number[]; resetWeekly: boolean } => {
+    const isLegacyEveryWeek = data.repeat === 'every_week';
+    const resetWeekly = data.resetWeekly === true || isLegacyEveryWeek;
+    const repeat: TaskRepeat | null = isLegacyEveryWeek
+        ? null
+        : data.isDaily === true
+            ? (TASK_REPEAT_VALUES.includes(data.repeat as TaskRepeat) ? (data.repeat as TaskRepeat) : resetWeekly ? null : 'daily')
+            : null;
+    const repeatDays = repeat === 'weekly' ? normalizeRepeatDays(data.repeatDays) : [];
+    return { repeat, repeatDays, resetWeekly };
+};
 
 export const TODO_STATUS = "todo";
 export const DONE_STATUS = "done";
@@ -25,6 +44,7 @@ export interface TaskDto {
     isDaily: boolean;
     repeat: TaskRepeat | null;
     repeatDays: number[];
+    resetWeekly: boolean;
     lastResetDate: string;
     isNumeric: boolean;
     targetCount: number | null;
@@ -46,6 +66,7 @@ export interface TaskCreateInput {
     isDaily?: boolean;
     repeat?: TaskRepeat | null;
     repeatDays?: number[];
+    resetWeekly?: boolean;
     isNumeric?: boolean;
     targetCount?: number | null;
     gpsId?: string | null;
@@ -60,6 +81,7 @@ export interface TaskUpdateInput {
     isDaily?: boolean;
     repeat?: TaskRepeat | null;
     repeatDays?: number[];
+    resetWeekly?: boolean;
     isNumeric?: boolean;
     targetCount?: number | null;
     remainingCount?: number | null;

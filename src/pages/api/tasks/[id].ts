@@ -2,8 +2,8 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyToken } from '@/lib/api-auth';
 import { FieldValue } from 'firebase-admin/firestore';
-import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, normalizeRepeatDays, type TaskRepeat, type TaskStatus } from '@/types/task';
-import { todayStr } from '@/utils/dateHelpers';
+import { TASK_DATE_PATTERN, TASK_REPEAT_VALUES, normalizeRepeatDays, parseStoredRepeat, type TaskRepeat, type TaskStatus } from '@/types/task';
+import { todayInUserTimeZone } from '@/utils/dateHelpers';
 import { isUserCollection } from '@/lib/taskCollections';
 
 interface TaskUpdateBody {
@@ -12,6 +12,7 @@ interface TaskUpdateBody {
     isDaily?: boolean;
     repeat?: TaskRepeat | null;
     repeatDays?: number[];
+    resetWeekly?: boolean;
     status?: TaskStatus;
     additionalMinutes?: number;
     order?: number;
@@ -37,19 +38,32 @@ async function handlePut(userId: string, taskId: string, req: NextApiRequest, re
     if (body.title !== undefined) updates.title = body.title;
     if (body.description !== undefined) updates.description = body.description;
     if (body.isDaily !== undefined) updates.isDaily = body.isDaily;
-    if (body.repeat !== undefined) {
-        if (body.repeat !== null && !TASK_REPEAT_VALUES.includes(body.repeat)) {
+    if (body.repeat !== undefined || body.resetWeekly !== undefined) {
+        const existingData = snap.data() ?? {};
+        const previous = parseStoredRepeat(existingData);
+        const nextRepeat = body.repeat !== undefined ? body.repeat : previous.repeat;
+        if (nextRepeat !== null && !TASK_REPEAT_VALUES.includes(nextRepeat)) {
             return res.status(400).json({ error: 'invalid repeat' });
         }
-        const repeatDays = body.repeat === 'weekly' ? normalizeRepeatDays(body.repeatDays) : [];
-        if (body.repeat === 'weekly' && repeatDays.length === 0) {
+        const nextRepeatDays = nextRepeat === 'weekly'
+            ? normalizeRepeatDays(body.repeatDays !== undefined ? body.repeatDays : previous.repeatDays)
+            : [];
+        if (nextRepeat === 'weekly' && nextRepeatDays.length === 0) {
             return res.status(400).json({ error: 'repeatDays is required' });
         }
-        const wasRepeating = snap.data()?.isDaily === true;
-        updates.repeat = body.repeat;
-        updates.repeatDays = repeatDays;
-        updates.isDaily = body.repeat !== null;
-        if (body.repeat !== null && !wasRepeating) updates.lastResetDate = todayStr();
+        const nextResetWeekly = body.resetWeekly !== undefined ? body.resetWeekly === true : previous.resetWeekly;
+        const nextIsRepeating = nextRepeat !== null || nextResetWeekly;
+        const wasRepeating = existingData.isDaily === true;
+        const scheduleChanged =
+            !wasRepeating ||
+            previous.repeat !== nextRepeat ||
+            previous.resetWeekly !== nextResetWeekly ||
+            previous.repeatDays.join(',') !== nextRepeatDays.join(',');
+        updates.repeat = nextRepeat;
+        updates.repeatDays = nextRepeatDays;
+        updates.resetWeekly = nextResetWeekly;
+        updates.isDaily = nextIsRepeating;
+        if (nextIsRepeating && scheduleChanged) updates.lastResetDate = todayInUserTimeZone();
     }
     if (body.order !== undefined) updates.order = body.order;
     if (body.isNumeric !== undefined) updates.isNumeric = body.isNumeric;

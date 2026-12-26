@@ -1,3 +1,9 @@
+const DEFAULT_TIME_ZONE = 'Europe/Istanbul';
+
+export function todayInUserTimeZone(timeZone: string = DEFAULT_TIME_ZONE): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+
 export function getDateString(d: Date | string): string {
     if (typeof d === 'string') return d.slice(0, 10);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

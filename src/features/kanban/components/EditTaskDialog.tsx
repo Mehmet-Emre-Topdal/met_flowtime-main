@@ -128,6 +128,20 @@ const EditTaskDialog = ({ visible, onHide, editingTask, setEditingTask, onSaveEd
                             days={editingTask.repeatDays}
                             onChange={(repeat, repeatDays) => setEditingTask({ ...editingTask, repeat, repeatDays })}
                         />
+                        <div className="flex flex-col gap-1 p-3 rounded-lg border border-[#ededf2] bg-[#f4f4f7]">
+                            <div className="flex items-center gap-3">
+                                <Checkbox
+                                    inputId="kanban-edit-weekly-reset-toggle"
+                                    checked={editingTask.resetWeekly}
+                                    onChange={(e) => setEditingTask({ ...editingTask, resetWeekly: e.checked ?? false })}
+                                    className="daily-checkbox"
+                                />
+                                <label htmlFor="kanban-edit-weekly-reset-toggle" className="text-xs text-[#46464f] font-medium cursor-pointer select-none">
+                                    {t("tasks.resetWeeklyToggle")}
+                                </label>
+                            </div>
+                            <span className="text-[11px] text-[#7a7a84] pl-8">{t("tasks.resetWeeklyHint")}</span>
+                        </div>
                         <div className="flex flex-col gap-3 p-3 rounded-lg border border-[#ededf2] bg-[#f4f4f7]">
                             <div className="flex items-center gap-3">
                                 <Checkbox

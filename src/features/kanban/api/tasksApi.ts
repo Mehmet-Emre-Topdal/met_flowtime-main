@@ -1,5 +1,5 @@
 import { baseApi } from "@/store/api/baseApi";
-import { TaskDto, TaskCreateInput, TaskStatus, TaskUpdateInput } from "@/types/task";
+import { TaskDto, TaskCreateInput, TaskStatus, TaskUpdateInput, normalizeRepeatDays } from "@/types/task";
 
 export const tasksApi = baseApi.injectEndpoints({
     overrideExisting: true,
@@ -74,8 +74,13 @@ export const tasksApi = baseApi.injectEndpoints({
                             }
                             if (updates.repeat !== undefined) {
                                 task.repeat = updates.repeat;
-                                task.isDaily = updates.repeat !== null;
-                                task.repeatDays = updates.repeatDays ?? [];
+                                task.repeatDays = updates.repeat === 'weekly' ? normalizeRepeatDays(updates.repeatDays) : [];
+                            }
+                            if (updates.resetWeekly !== undefined) {
+                                task.resetWeekly = updates.resetWeekly;
+                            }
+                            if (updates.repeat !== undefined || updates.resetWeekly !== undefined) {
+                                task.isDaily = task.repeat !== null || task.resetWeekly;
                             }
                             if (updates.isNumeric !== undefined) {
                                 task.isNumeric = updates.isNumeric;

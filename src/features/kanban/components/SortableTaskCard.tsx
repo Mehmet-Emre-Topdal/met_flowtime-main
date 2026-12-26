@@ -59,11 +59,11 @@ const SortableTaskCard = ({ task, isSelected, onClick, onEdit, onArchive }: Sort
                     </button>
                 </div>
 
-                <div className="flex items-center gap-2 mb-1 overflow-hidden">
-                    <h5 className={`text-sm leading-tight select-none pr-16 font-semibold truncate ${task.status === DONE_STATUS ? 'text-[#9aa0a6]' : 'text-[#1d1d22]'}`}>
+                <div className="flex items-center gap-2 mb-1 pr-16 overflow-hidden">
+                    <h5 className={`text-sm leading-tight select-none font-semibold truncate ${task.status === DONE_STATUS ? 'text-[#9aa0a6]' : 'text-[#1d1d22]'}`}>
                         {task.title}
                     </h5>
-                    {task.repeat && (
+                    {(task.repeat || task.resetWeekly) && (
                         <span className="text-[9px] text-[#7c6cd4] border border-[#7c6cd4]/30 bg-[#7c6cd4]/5 rounded px-1.5 py-0.5 font-semibold uppercase tracking-wider shrink-0">
                             {repeatLabel(task, t)}
                         </span>

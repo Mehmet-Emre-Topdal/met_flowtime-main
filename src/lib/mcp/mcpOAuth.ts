@@ -5,7 +5,14 @@ import { adminDb } from '@/lib/firebase-admin';
 const AUTHORIZATION_CODE_LIFETIME_MS = 5 * 60 * 1000;
 const ACCESS_TOKEN_LIFETIME_SECONDS = 60 * 60;
 const REFRESH_TOKEN_LIFETIME_MS = 90 * 24 * 60 * 60 * 1000;
-const ALLOWED_REDIRECT_HOSTS = ['claude.ai', 'claude.com'];
+const ALLOWED_REDIRECT_HOSTS = [
+    'claude.ai',
+    'claude.com',
+    'gemini.google.com',
+    'oauth-redirect.googleusercontent.com',
+    'oauth-redirect-sandbox.googleusercontent.com',
+    'vertexaisearch.cloud.google.com',
+];
 const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
 const clientsCollection = adminDb.collection('mcpOAuthClients');

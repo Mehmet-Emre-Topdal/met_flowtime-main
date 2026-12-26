@@ -2,14 +2,9 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyToken } from '@/lib/api-auth';
 import { FieldValue } from 'firebase-admin/firestore';
-
-const getTodayDateString = (): string => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-};
+import { parseStoredRepeat } from '@/types/task';
+import { shouldResetRepeatingTask } from '@/features/kanban/utils/taskSchedule';
+import { todayInUserTimeZone } from '@/utils/dateHelpers';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== 'POST') {
@@ -20,7 +15,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!userId) return;
 
     try {
-        const today = getTodayDateString();
+        const today = todayInUserTimeZone();
 
         const snapshot = await adminDb
             .collection('tasks')
@@ -34,10 +29,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
         snapshot.docs.forEach(d => {
             const data = d.data();
-            if (data.lastResetDate !== today) {
+            const { repeat, repeatDays, resetWeekly } = parseStoredRepeat(data);
+            const lastResetDate = typeof data.lastResetDate === 'string' ? data.lastResetDate : '';
+            if (shouldResetRepeatingTask({ repeat, repeatDays, resetWeekly, lastResetDate }, today)) {
                 const progressReset = data.isNumeric ? { remainingCount: data.targetCount ?? null } : {};
                 batch.update(d.ref, {
                     status: 'todo',
+                    statusBeforeDone: null,
+                    completedAt: null,
                     lastResetDate: today,
                     ...progressReset,
                     updatedAt: FieldValue.serverTimestamp(),

@@ -127,18 +127,20 @@ export function createFlowtimeMcpServer(userId: string) {
                 date: z.union([z.literal('today'), dateKeySchema]).optional().describe('Görevin günü: "today" veya YYYY-MM-DD'),
                 repeat: repeatSchema.optional().describe('daily: her gün, weekdays: hafta içi, weekly: repeatDays günlerinde'),
                 repeatDays: repeatDaysSchema.optional().describe('repeat=weekly için günler (0=Pazar ... 6=Cumartesi)'),
+                resetWeekly: z.boolean().optional().describe('true ise görev haftalık olur: ilerleme hafta boyu korunur ve Pazartesi sıfırlanır (repeat ile birlikte kullanılabilir)'),
                 targetCount: z.number().int().min(1).optional().describe('Sayaçlı görev için hedef adet'),
             },
             annotations: { readOnlyHint: false, destructiveHint: false },
         },
-        ({ title, description, collection, date, repeat, repeatDays, targetCount }) =>
+        ({ title, description, collection, date, repeat, repeatDays, resetWeekly, targetCount }) =>
             runTool(async () => createTask(userId, {
                 title,
                 description: description ?? '',
                 collectionId: await resolveCollectionId(userId, collection),
-                date: repeat ? null : resolveDateKey(date) ?? null,
+                date: repeat || resetWeekly ? null : resolveDateKey(date) ?? null,
                 repeat: repeat ?? null,
                 repeatDays: repeatDays ?? [],
+                resetWeekly: resetWeekly ?? false,
                 targetCount: targetCount ?? null,
             })),
     );
@@ -156,12 +158,13 @@ export function createFlowtimeMcpServer(userId: string) {
                 date: z.union([z.literal('today'), dateKeySchema]).nullable().optional(),
                 repeat: repeatSchema.nullable().optional(),
                 repeatDays: repeatDaysSchema.optional(),
+                resetWeekly: z.boolean().optional().describe('true ise görev Pazartesi sıfırlanır'),
                 targetCount: z.number().int().min(1).nullable().optional().describe('Sayaç hedefi; değişince kalan sayı hedefe sıfırlanır'),
                 status: z.string().optional().describe('Pano sütunu kimliği (list_collections içindeki columns.id), ör. todo, inprogress, done'),
             },
             annotations: { readOnlyHint: false, destructiveHint: false },
         },
-        ({ taskId, title, description, collection, date, repeat, repeatDays, targetCount, status }) =>
+        ({ taskId, title, description, collection, date, repeat, repeatDays, resetWeekly, targetCount, status }) =>
             runTool(async () => updateTask(userId, taskId, {
                 title,
                 description,
@@ -169,6 +172,7 @@ export function createFlowtimeMcpServer(userId: string) {
                 date: date === undefined ? undefined : date === null ? null : resolveDateKey(date),
                 repeat,
                 repeatDays,
+                resetWeekly,
                 targetCount,
                 status,
             })),

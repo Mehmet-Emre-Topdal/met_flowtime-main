@@ -142,7 +142,7 @@ const TaskListView = ({ filterDaily }: TaskListViewProps) => {
                                                 ${selectedTaskId === task.id ? 'text-[#1d1d22]' : 'text-[#9494a0] group-hover:text-[#1d1d22]'}`}>
                                                 {task.title}
                                             </span>
-                                            {task.repeat && (
+                                            {(task.repeat || task.resetWeekly) && (
                                                 <span className="text-[9px] text-[#3f9d77] border border-[#7c6cd4]/30 bg-[#7c6cd4]/5 rounded px-1.5 py-0.5 font-semibold uppercase tracking-wider shrink-0">
                                                     {repeatLabel(task, t)}
                                                 </span>
